@@ -1,0 +1,3657 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+// ===== DESIGN SYSTEM DIVIN =====
+const DIVINE_DESIGN_TOKENS = {
+  colors: {
+    primary: {
+      cosmic: '#0A0A0B',
+      neonCyan: '#00E5FF',
+      neonPurple: '#B400FF',
+      goldDivine: '#FFD700',
+      silverLiquid: '#C0C0C0',
+    },
+    semantic: {
+      success: '#00FF88',
+      warning: '#FF8800',
+      error: '#FF0055',
+      info: '#0088FF',
+    },
+    gradients: {
+      cosmic: 'linear-gradient(135deg, #0A0A0B 0%, #1A1A2E 50%, #16213E 100%)',
+      plasma: 'linear-gradient(45deg, #B400FF 0%, #00E5FF 100%)',
+      divine: 'linear-gradient(180deg, #FFD700 0%, #FF8800 100%)',
+    }
+  },
+  typography: {
+    families: {
+      primary: "'SF Pro Display', -apple-system, sans-serif",
+      mono: "'SF Mono', 'Monaco', monospace",
+      display: "'Orbitron', sans-serif"
+    },
+    weights: {
+      light: 300,
+      regular: 400,
+      medium: 500,
+      semibold: 600,
+      bold: 700,
+      black: 900
+    }
+  },
+  spacing: {
+    xs: '0.25rem',
+    sm: '0.5rem',
+    md: '1rem',
+    lg: '1.5rem',
+    xl: '2rem',
+    xxl: '3rem',
+    xxxl: '4rem'
+  },
+  animations: {
+    duration: {
+      instant: '0.1s',
+      fast: '0.2s',
+      normal: '0.3s',
+      slow: '0.5s',
+      cinematic: '1.2s'
+    },
+    easing: {
+      smooth: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      bounce: 'cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+      dramatic: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+    }
+  }
+};
+
+// ===== TYPES & INTERFACES =====
+interface Effect {
+  id: string;
+  name: string;
+  type: string;
+  duration: number;
+  preview: string;
+}
+
+interface RenderProgress {
+  id: string;
+  name: string;
+  progress: number;
+  status: 'pending' | 'rendering' | 'completed' | 'failed';
+}
+
+interface MarketData {
+  id: string;
+  name: string;
+  trend: 'up' | 'down' | 'stable';
+  popularity: number;
+}
+
+interface SystemMetrics {
+  cpu: number;
+  gpu: number;
+  memory: number;
+  temperature: number;
+}
+
+interface PreviewState {
+  mode: 'realtime' | '4K' | 'mobile';
+  isPlaying: boolean;
+  currentTime: number;
+}
+
+interface FileType {
+  extension: string;
+  name: string;
+  icon: string;
+}
+
+interface MarketContext {
+  id: string;
+  name: string;
+  theme: string;
+  ambiance: string;
+}
+
+interface QualityProfile {
+  id: string;
+  name: string;
+  resolution: string;
+  bitrate: string;
+}
+
+interface BatchConfig {
+  parallel: number;
+  priority: 'speed' | 'quality' | 'balanced';
+}
+
+interface ProSettings {
+  advancedEffects: boolean;
+  colorGrading: boolean;
+  audioEnhancement: boolean;
+}
+
+interface PackStructure {
+  name: string;
+  files: string[];
+  size: number;
+}
+
+interface CompressionConfig {
+  level: number;
+  format: string;
+}
+
+interface DeliveryMethod {
+  id: string;
+  name: string;
+  icon: string;
+}
+
+interface CompletedPack {
+  id: string;
+  name: string;
+  size: string;
+  date: string;
+}
+
+interface DownloadRecord {
+  id: string;
+  packId: string;
+  date: string;
+  status: 'completed' | 'failed';
+}
+
+interface ShareLink {
+  id: string;
+  url: string;
+  expires: string;
+}
+
+interface ArchiveConfig {
+  autoArchive: boolean;
+  retentionDays: number;
+}
+
+interface ResourceMetrics {
+  cpu: number;
+  gpu: number;
+  memory: number;
+  disk: number;
+}
+
+interface PerformanceData {
+  timestamp: number;
+  value: number;
+  metric: string;
+}
+
+interface SystemHealth {
+  status: 'optimal' | 'warning' | 'critical';
+  issues: string[];
+}
+
+interface OptimizationTip {
+  id: string;
+  title: string;
+  description: string;
+  impact: 'low' | 'medium' | 'high';
+}
+
+interface RenderConfig {
+  quality: string;
+  format: string;
+  advanced: boolean;
+}
+
+interface UIConfig {
+  theme: string;
+  animations: boolean;
+  density: 'compact' | 'normal' | 'spacious';
+}
+
+interface PerformanceConfig {
+  mode: 'eco' | 'balanced' | 'performance';
+  maxMemory: number;
+  gpuAcceleration: boolean;
+}
+
+interface IntegrationConfig {
+  cloudSync: boolean;
+  notifications: boolean;
+  plugins: string[];
+}
+
+// ===== COMPOSANTS DE BASE =====
+const DivineButton: React.FC<{
+  variant?: 'primary' | 'secondary' | 'danger';
+  children: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}> = ({ variant = 'primary', children, onClick, className }) => {
+  const baseStyle = "relative overflow-hidden px-6 py-3 rounded-lg font-bold transition-all duration-300 transform hover:scale-105 active:scale-95";
+  
+  const variants = {
+    primary: "bg-gradient-to-r from-cyan-500 to-purple-600 text-white shadow-lg shadow-cyan-500/30 hover:shadow-cyan-500/50",
+    secondary: "bg-black/30 backdrop-blur-md border border-silverLiquid text-silverLiquid hover:bg-silverLiquid/10",
+    danger: "bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-lg shadow-red-500/30 hover:shadow-red-500/50"
+  };
+
+  return (
+    <motion.button
+      className={`${baseStyle} ${variants[variant]} ${className}`}
+      onClick={onClick}
+      whileHover={{ y: -2 }}
+      whileTap={{ y: 0 }}
+    >
+      <span className="relative z-10">{children}</span>
+      <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-300"></div>
+    </motion.button>
+  );
+};
+
+const DivineCard: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  variant?: 'floating' | 'neon';
+}> = ({ children, className, variant = 'floating' }) => {
+  const baseStyle = "rounded-xl overflow-hidden relative";
+  
+  const variants = {
+    floating: "bg-black/30 backdrop-blur-lg border border-white/10 shadow-xl",
+    neon: "bg-gradient-to-br from-black/50 to-black/80 border border-cyan-500/30 shadow-lg shadow-cyan-500/20"
+  };
+
+  return (
+    <motion.div 
+      className={`${baseStyle} ${variants[variant]} ${className}`}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5 }}
+      whileHover={{ y: -5 }}
+    >
+      <div className="absolute inset-0 bg-gradient-to-br from-transparent via-white/5 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-500"></div>
+      <div className="relative z-10">{children}</div>
+    </motion.div>
+  );
+};
+
+// ===== MODULES PRINCIPAUX =====
+
+// 1. MasterDashboard.tsx
+const MasterDashboard: React.FC = () => {
+  const [activeEffect, setActiveEffect] = useState<Effect | null>(null);
+  const [renderProgress, setRenderProgress] = useState<RenderProgress[]>([
+    { id: '1', name: 'Business Intro', progress: 75, status: 'rendering' },
+    { id: '2', name: 'Gaming Montage', progress: 30, status: 'rendering' },
+    { id: '3', name: 'Wedding Highlights', progress: 100, status: 'completed' },
+  ]);
+  const [marketInsights, setMarketInsights] = useState<MarketData[]>([
+    { id: '1', name: 'Corporate', trend: 'up', popularity: 85 },
+    { id: '2', name: 'Gaming', trend: 'stable', popularity: 92 },
+    { id: '3', name: 'Wedding', trend: 'down', popularity: 65 },
+  ]);
+  const [realtimeMetrics, setRealtimeMetrics] = useState<SystemMetrics>({
+    cpu: 45,
+    gpu: 72,
+    memory: 60,
+    temperature: 68
+  });
+  const [visualPreview, setVisualPreview] = useState<PreviewState>({
+    mode: 'realtime',
+    isPlaying: true,
+    currentTime: 0
+  });
+
+  // Simulation de métriques en temps réel
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRealtimeMetrics(prev => ({
+        cpu: Math.min(100, Math.max(10, prev.cpu + (Math.random() * 10 - 5))),
+        gpu: Math.min(100, Math.max(10, prev.gpu + (Math.random() * 15 - 7.5))),
+        memory: Math.min(100, Math.max(20, prev.memory + (Math.random() * 8 - 4))),
+        temperature: Math.min(90, Math.max(40, prev.temperature + (Math.random() * 3 - 1.5)))
+      }));
+      
+      setRenderProgress(prev => prev.map(item => 
+        item.status === 'rendering' 
+          ? { ...item, progress: Math.min(100, item.progress + Math.random() * 5) } 
+          : item
+      ));
+    }, 1500);
+    
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="relative min-h-screen bg-gradient-to-br from-gray-900 to-black text-white p-6 overflow-hidden">
+      {/* Background animé */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-cyan-500/5 to-purple-500/5 animate-pulse"></div>
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-purple-500/10 rounded-full filter blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-1/3 right-1/3 w-48 h-48 bg-cyan-500/10 rounded-full filter blur-3xl animate-pulse"></div>
+      </div>
+      
+      <div className="relative z-10 max-w-7xl mx-auto">
+        <header className="mb-12">
+          <motion.h1 
+            className="text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500 mb-2"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+          >
+            DEMOMAKER CONTROL CENTER
+          </motion.h1>
+          <motion.p 
+            className="text-silverLiquid"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.8 }}
+          >
+            Transformez vos effets visuels en packs de démo professionnels
+          </motion.p>
+        </header>
+        
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          {/* Métriques système */}
+          <DivineCard className="p-6">
+            <h2 className="text-xl font-bold mb-4 text-cyan-400">SYSTÈME EN TEMPS RÉEL</h2>
+            <div className="space-y-4">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>CPU</span>
+                  <span>{realtimeMetrics.cpu.toFixed(1)}%</span>
+                </div>
+                <div className="w-full bg-gray-800 rounded-full h-2.5">
+                  <motion.div 
+                    className="bg-gradient-to-r from-cyan-500 to-cyan-300 h-2.5 rounded-full"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${realtimeMetrics.cpu}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+              </div>
+              
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>GPU</span>
+                  <span>{realtimeMetrics.gpu.toFixed(1)}%</span>
+                </div>
+                <div className="w-full bg-gray-800 rounded-full h-2.5">
+                  <motion.div 
+                    className="bg-gradient-to-r from-purple-500 to-purple-300 h-2.5 rounded-full"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${realtimeMetrics.gpu}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+              </div>
+              
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>Mémoire</span>
+                  <span>{realtimeMetrics.memory.toFixed(1)}%</span>
+                </div>
+                <div className="w-full bg-gray-800 rounded-full h-2.5">
+                  <motion.div 
+                    className="bg-gradient-to-r from-goldDivine to-yellow-300 h-2.5 rounded-full"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${realtimeMetrics.memory}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+              </div>
+              
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span>Température</span>
+                  <span>{realtimeMetrics.temperature.toFixed(1)}°C</span>
+                </div>
+                <div className="w-full bg-gray-800 rounded-full h-2.5">
+                  <motion.div 
+                    className={`h-2.5 rounded-full ${
+                      realtimeMetrics.temperature < 60 
+                        ? 'bg-gradient-to-r from-green-500 to-green-300' 
+                        : realtimeMetrics.temperature < 80 
+                          ? 'bg-gradient-to-r from-yellow-500 to-yellow-300' 
+                          : 'bg-gradient-to-r from-red-500 to-red-300'
+                    }`}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(realtimeMetrics.temperature / 100) * 100}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+              </div>
+            </div>
+          </DivineCard>
+          
+          {/* Rendus en cours */}
+          <DivineCard className="p-6">
+            <h2 className="text-xl font-bold mb-4 text-purple-400">RENDEURS ACTIFS</h2>
+            <div className="space-y-4">
+              {renderProgress.map((item) => (
+                <div key={item.id} className="mb-3">
+                  <div className="flex justify-between mb-1">
+                    <span className="font-medium">{item.name}</span>
+                    <span>{item.progress.toFixed(0)}%</span>
+                  </div>
+                  <div className="w-full bg-gray-800 rounded-full h-2.5">
+                    <motion.div 
+                      className={`h-2.5 rounded-full ${
+                        item.status === 'rendering' 
+                          ? 'bg-gradient-to-r from-cyan-500 to-cyan-300' 
+                          : item.status === 'completed' 
+                            ? 'bg-gradient-to-r from-green-500 to-green-300' 
+                            : 'bg-gradient-to-r from-red-500 to-red-300'
+                      }`}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${item.progress}%` }}
+                      transition={{ duration: 0.5 }}
+                    ></motion.div>
+                  </div>
+                  <div className="flex justify-between mt-1 text-xs text-gray-400">
+                    <span>Statut: {item.status === 'rendering' ? 'En cours' : item.status === 'completed' ? 'Terminé' : 'Échoué'}</span>
+                    <span>~{Math.ceil((100 - item.progress) / 2)}s restantes</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </DivineCard>
+          
+          {/* Insights marché */}
+          <DivineCard className="p-6">
+            <h2 className="text-xl font-bold mb-4 text-goldDivine">INSIGHTS MARCHÉ</h2>
+            <div className="space-y-4">
+              {marketInsights.map((market) => (
+                <div key={market.id} className="flex items-center justify-between p-3 bg-black/30 rounded-lg">
+                  <div className="flex items-center">
+                    <div className={`w-3 h-3 rounded-full mr-3 ${
+                      market.trend === 'up' ? 'bg-green-500' : 
+                      market.trend === 'down' ? 'bg-red-500' : 'bg-yellow-500'
+                    }`}></div>
+                    <span>{market.name}</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-24 bg-gray-800 rounded-full h-2 mr-3">
+                      <motion.div 
+                        className="h-2 rounded-full bg-gradient-to-r from-goldDivine to-yellow-300"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${market.popularity}%` }}
+                        transition={{ duration: 0.5 }}
+                      ></motion.div>
+                    </div>
+                    <span>{market.popularity}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </DivineCard>
+        </div>
+        
+        {/* Prévisualisation principale */}
+        <DivineCard className="p-6 mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold text-cyan-400">PRÉVISUALISATION PRINCIPALE</h2>
+            <div className="flex space-x-2">
+              <button 
+                className={`px-3 py-1 rounded-lg ${visualPreview.mode === 'realtime' ? 'bg-cyan-500/20 border border-cyan-500' : 'bg-black/30'}`}
+                onClick={() => setVisualPreview({...visualPreview, mode: 'realtime'})}
+              >
+                Temps réel
+              </button>
+              <button 
+                className={`px-3 py-1 rounded-lg ${visualPreview.mode === '4K' ? 'bg-purple-500/20 border border-purple-500' : 'bg-black/30'}`}
+                onClick={() => setVisualPreview({...visualPreview, mode: '4K'})}
+              >
+                4K
+              </button>
+              <button 
+                className={`px-3 py-1 rounded-lg ${visualPreview.mode === 'mobile' ? 'bg-goldDivine/20 border border-goldDivine' : 'bg-black/30'}`}
+                onClick={() => setVisualPreview({...visualPreview, mode: 'mobile'})}
+              >
+                Mobile
+              </button>
+            </div>
+          </div>
+          
+          <div className="relative bg-black/50 border border-cyan-500/30 rounded-xl overflow-hidden h-96 flex items-center justify-center">
+            <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-purple-500/5 animate-pulse"></div>
+            <div className="absolute top-4 left-4 text-sm text-cyan-400 bg-black/30 px-3 py-1 rounded-lg">
+              {visualPreview.mode === 'realtime' ? 'Temps réel' : visualPreview.mode === '4K' ? '4K Ultra HD' : 'Mobile'}
+            </div>
+            
+            <div className="relative z-10 text-center">
+              <div className="w-64 h-64 mx-auto bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-full flex items-center justify-center mb-6">
+                <div className="w-4JUdGzvrMFDWrUUwY3toJATSeNwjn54LkCnKBPRzDuhzi5vSepHfUckJNxRL2gjkNrSqtCoRUrEDAgRwsQvVCjZbRyFTLRNyDmT1a1boZV">
+                  <div className="w-32 h-32 bg-gradient-to-br from-cyan-500/40 to-purple-500/40 rounded-full flex items-center justify-center">
+                    <div className="text-4xl">??</div>
+                  </div>
+                </div>
+              </div>
+              <h3 className="text-2xl font-bold mb-2">Prévisualisation d'effet</h3>
+              <p className="text-silverLiquid max-w-md mx-auto">
+                Glissez-déposez un fichier dans la zone de téléchargement pour commencer la prévisualisation
+              </p>
+            </div>
+            
+            <div className="absolute bottom-4 left-0 right-0 px-4">
+              <div className="flex items-center">
+                <button 
+                  className="w-10 h-10 rounded-full bg-cyan-500 flex items-center justify-center mr-3"
+                  onClick={() => setVisualPreview({...visualPreview, isPlaying: !visualPreview.isPlaying})}
+                >
+                  {visualPreview.isPlaying ? '?' : '?'}
+                </button>
+                <div className="flex-1 bg-gray-800 rounded-full h-2">
+                  <motion.div 
+                    className="h-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${visualPreview.currentTime * 10}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+                <span className="ml-3 text-sm text-gray-400">0:{visualPreview.currentTime.toFixed(0).padStart(2, '0')} / 0:10</span>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        {/* Actions rapides */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <DivineButton className="h-16 flex items-center justify-center text-lg">
+            <span className="mr-2">?</span> Nouveau projet
+          </DivineButton>
+          <DivineButton variant="secondary" className="h-16 flex items-center justify-center text-lg">
+            <span className="mr-2">??</span> Ouvrir un projet
+          </DivineButton>
+          <DivineButton variant="danger" className="h-16 flex items-center justify-center text-lg">
+            <span className="mr-2">??</span> Lancer le rendu
+          </DivineButton>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 2. EffectUploadZone.tsx
+const EffectUploadZone: React.FC = () => {
+  const [dragState, setDragState] = useState<'idle' | 'hover' | 'dropping' | 'analyzing'>('idle');
+  const [supportedFormats] = useState<FileType[]>([
+    { extension: 'mp4', name: 'MP4 Video', icon: '??' },
+    { extension: 'mov', name: 'QuickTime', icon: '??' },
+    { extension: 'avi', name: 'AVI Video', icon: '??' },
+    { extension: 'gif', name: 'GIF Animation', icon: '??' },
+    { extension: 'png', name: 'PNG Image', icon: '???' },
+    { extension: 'jpg', name: 'JPEG Image', icon: '??' },
+  ]);
+  
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragState('hover');
+  };
+  
+  const handleDragLeave = () => {
+    setDragState('idle');
+  };
+  
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragState('dropping');
+    
+    setTimeout(() => {
+      setDragState('analyzing');
+      setTimeout(() => setDragState('idle'), 2000);
+    }, 1000);
+  };
+  
+  return (
+    <div className="relative">
+      <div 
+        className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all duration-500 ${
+          dragState === 'idle' 
+            ? 'border-cyan-500/30 bg-cyan-500/5 hover:border-cyan-500/50' 
+            : dragState === 'hover' 
+              ? 'border-purple-500 bg-purple-500/10 scale-[1.02]' 
+              : dragState === 'dropping' 
+                ? 'border-goldDivine bg-goldDivine/10 scale-[1.05]' 
+                : 'border-green-500 bg-green-500/10'
+        }`}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        <div className="flex flex-col items-center justify-center">
+          <motion.div 
+            className="text-6xl mb-4"
+            animate={{ 
+              scale: dragState === 'hover' ? 1.2 : dragState === 'dropping' ? 1.4 : 1,
+              rotate: dragState === 'dropping' ? 10 : 0
+            }}
+            transition={{ duration: 0.3 }}
+          >
+            {dragState === 'analyzing' ? '??' : '??'}
+          </motion.div>
+          
+          <h3 className="text-2xl font-bold mb-2">
+            {dragState === 'idle' && 'Glissez-déposez vos effets ici'}
+            {dragState === 'hover' && 'Relâchez pour télécharger'}
+            {dragState === 'dropping' && 'Téléchargement en cours...'}
+            {dragState === 'analyzing' && 'Analyse des fichiers...'}
+          </h3>
+          
+          <p className="text-silverLiquid mb-6 max-w-md mx-auto">
+            {dragState === 'idle' && 'Supporte les formats vidéo, image et animation'}
+            {dragState === 'hover' && 'Relâchez les fichiers pour commencer le traitement'}
+            {dragState === 'dropping' && 'Vos fichiers sont en cours de téléchargement'}
+            {dragState === 'analyzing' && 'Nous analysons vos fichiers pour une prévisualisation optimale'}
+          </p>
+          
+          {dragState === 'idle' && (
+            <DivineButton>
+              Parcourir les fichiers
+            </DivineButton>
+          )}
+          
+          {dragState === 'analyzing' && (
+            <div className="w-64 bg-gray-800 rounded-full h-2.5 mt-4">
+              <motion.div 
+                className="h-2.5 rounded-full bg-gradient-to-r from-green-500 to-green-300"
+                initial={{ width: 0 }}
+                animate={{ width: '100%' }}
+                transition={{ duration: 2 }}
+              ></motion.div>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+        {supportedFormats.map((format) => (
+          <div key={format.extension} className="bg-black/30 backdrop-blur-sm border border-white/10 rounded-lg p-3 text-center">
+            <div className="text-2xl mb-1">{format.icon}</div>
+            <div className="text-sm font-medium">{format.extension.toUpperCase()}</div>
+            <div className="text-xs text-gray-400">{format.name}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// 3. MarketSelector.tsx
+const MarketSelector: React.FC = () => {
+  const [selectedMarket, setSelectedMarket] = useState<string>('business');
+  
+  const MARKET_UNIVERSES = {
+    'business': { theme: 'corporate-blue', ambiance: 'professional', icon: '??', color: 'from-blue-500 to-blue-300' },
+    'gaming': { theme: 'neon-cyber', ambiance: 'intense', icon: '??', color: 'from-purple-500 to-purple-300' },
+    'wedding': { theme: 'elegant-gold', ambiance: 'romantic', icon: '??', color: 'from-goldDivine to-yellow-300' },
+    'tech': { theme: 'electric-purple', ambiance: 'futuristic', icon: '??', color: 'from-cyan-500 to-cyan-300' },
+    'education': { theme: 'clean-green', ambiance: 'accessible', icon: '??', color: 'from-green-500 to-green-300' }
+  };
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-center bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+        SÉLECTIONNEZ VOTRE MARCHÉ CIBLE
+      </h2>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        {Object.entries(MARKET_UNIVERSES).map(([key, market]) => (
+          <motion.div
+            key={key}
+            className={`relative overflow-hidden rounded-2xl cursor-pointer transition-all duration-300 ${
+              selectedMarket === key 
+                ? 'ring-2 ring-white scale-105' 
+                : 'hover:scale-105'
+            }`}
+            onClick={() => setSelectedMarket(key)}
+            whileHover={{ y: -5 }}
+            whileTap={{ y: 0 }}
+          >
+            <div className={`absolute inset-0 bg-gradient-to-br ${market.color} opacity-20`}></div>
+            <div className="relative z-10 p-6 text-center">
+              <div className="text-5xl mb-4">{market.icon}</div>
+              <h3 className="text-xl font-bold mb-2 capitalize">{key}</h3>
+              <p className="text-sm text-gray-300">{market.ambiance}</p>
+              
+              {selectedMarket === key && (
+                <motion.div 
+                  className="absolute inset-0 border-2 border-white rounded-2xl"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.3 }}
+                ></motion.div>
+              )}
+            </div>
+          </motion.div>
+        ))}
+      </div>
+      
+      <div className="mt-8 p-6 bg-black/30 backdrop-blur-sm border border-white/10 rounded-2xl">
+        <div className="flex items-center mb-4">
+          <div className="text-4xl mr-4">{MARKET_UNIVERSES[selectedMarket as keyof typeof MARKET_UNIVERSES].icon}</div>
+          <div>
+            <h3 className="text-xl font-bold capitalize">{selectedMarket}</h3>
+            <p className="text-silverLiquid">{MARKET_UNIVERSES[selectedMarket as keyof typeof MARKET_UNIVERSES].ambiance}</p>
+          </div>
+        </div>
+        
+        <p className="mb-4">
+          Ce marché est actuellement en tendance avec une popularité élevée. Les packs optimisés pour ce marché génèrent en moyenne 42% plus d'engagement.
+        </p>
+        
+        <div className="flex space-x-3">
+          <DivineButton>
+            Appliquer ce marché
+          </DivineButton>
+          <DivineButton variant="secondary">
+            Voir les templates
+          </DivineButton>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 4. LivePreviewEngine.tsx
+const LivePreviewEngine: React.FC = () => {
+  const [renderMode, setRenderMode] = useState<'realtime' | '4K' | 'mobile'>('realtime');
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  
+  useEffect(() => {
+    if (!isPlaying) return;
+    
+    const interval = setInterval(() => {
+      setCurrentTime(prev => prev >= 10 ? 0 : prev + 0.1);
+    }, 100);
+    
+    return () => clearInterval(interval);
+  }, [isPlaying]);
+  
+  return (
+    <div className="relative">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-2xl font-bold text-cyan-400">MOTEUR DE PRÉVISUALISATION</h2>
+        <div className="flex space-x-2">
+          <button 
+            className={`px-3 py-1 rounded-lg ${renderMode === 'realtime' ? 'bg-cyan-500/20 border border-cyan-500' : 'bg-black/30'}`}
+            onClick={() => setRenderMode('realtime')}
+          >
+            Temps réel
+          </button>
+          <button 
+            className={`px-3 py-1 rounded-lg ${renderMode === '4K' ? 'bg-purple-500/20 border border-purple-500' : 'bg-black/30'}`}
+            onClick={() => setRenderMode('4K')}
+          >
+            4K
+          </button>
+          <button 
+            className={`px-3 py-1 rounded-lg ${renderMode === 'mobile' ? 'bg-goldDivine/20 border border-goldDivine' : 'bg-black/30'}`}
+            onClick={() => setRenderMode('mobile')}
+          >
+            Mobile
+          </button>
+        </div>
+      </div>
+      
+      <div className="relative bg-black/50 border border-cyan-500/30 rounded-xl overflow-hidden h-96 flex items-center justify-center">
+        <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-purple-500/5 animate-pulse"></div>
+        
+        {renderMode === 'realtime' && (
+          <div className="relative z-10 text-center">
+            <div className="w-64 h-64 mx-auto bg-gradient-to-br from-cyan-500/20 to-purple-500/20 rounded-full flex items-center justify-center mb-6">
+              <div className="w-4JUdGzvrMFDWrUUwY3toJATSeNwjn54LkCnKBPRzDuhzi5vSepHfUckJNxRL2gjkNrSqtCoRUrEDAgRwsQvVCjZbRyFTLRNyDmT1a1boZV">
+                <div className="w-32 h-32 bg-gradient-to-br from-cyan-500/40 to-purple-500/40 rounded-full flex items-center justify-center">
+                  <div className="text-4xl">??</div>
+                </div>
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold mb-2">Prévisualisation temps réel</h3>
+            <p className="text-silverLiquid max-w-md mx-auto">
+              Modifications instantanées avec rendu en temps réel
+            </p>
+          </div>
+        )}
+        
+        {renderMode === '4K' && (
+          <div className="relative z-10 text-center">
+            <div className="w-64 h-64 mx-auto bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-lg flex items-center justify-center mb-6">
+              <div className="text-4xl">??</div>
+            </div>
+            <h3 className="text-2xl font-bold mb-2">Prévisualisation 4K Ultra HD</h3>
+            <p className="text-silverLiquid max-w-md mx-auto">
+              Qualité cinéma avec 3840×2160 pixels
+            </p>
+          </div>
+        )}
+        
+        {renderMode === 'mobile' && (
+          <div className="relative z-10 text-center">
+            <div className="w-32 h-64 mx-auto bg-gradient-to-br from-goldDivine/20 to-yellow-500/20 rounded-3xl flex items-center justify-center mb-6 p-4">
+              <div className="w-full h-full bg-black/50 rounded-2xl flex items-center justify-center">
+                <div className="text-4xl">??</div>
+              </div>
+            </div>
+            <h3 className="text-2xl font-bold mb-2">Prévisualisation Mobile</h3>
+            <p className="text-silverLiquid max-w-md mx-auto">
+              Optimisé pour écrans mobiles et tablettes
+            </p>
+          </div>
+        )}
+        
+        <div className="absolute bottom-4 left-0 right-0 px-4">
+          <div className="flex items-center">
+            <button 
+              className="w-10 h-10 rounded-full bg-cyan-500 flex items-center justify-center mr-3"
+              onClick={() => setIsPlaying(!isPlaying)}
+            >
+              {isPlaying ? '?' : '?'}
+            </button>
+            <div className="flex-1 bg-gray-800 rounded-full h-2">
+              <motion.div 
+                className="h-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                initial={{ width: 0 }}
+                animate={{ width: `${currentTime * 10}%` }}
+                transition={{ duration: 0.1 }}
+              ></motion.div>
+            </div>
+            <span className="ml-3 text-sm text-gray-400">0:{currentTime.toFixed(0).padStart(2, '0')} / 0:10</span>
+          </div>
+        </div>
+      </div>
+      
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <DivineCard className="p-4">
+          <h3 className="font-bold mb-2 text-cyan-400">Contrôles avancés</h3>
+          <div className="space-y-3">
+            <div>
+              <label className="text-sm text-gray-400">Qualité</label>
+              <div className="w-full bg-gray-800 rounded-full h-2 mt-1">
+                <div className="h-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300 w-3/4"></div>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm text-gray-400">Luminosité</label>
+              <div className="w-full bg-gray-800 rounded-full h-2 mt-1">
+                <div className="h-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300 w-1/2"></div>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm text-gray-400">Contraste</label>
+              <div className="w-full bg-gray-800 rounded-full h-2 mt-1">
+                <div className="h-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300 w-2/3"></div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-4">
+          <h3 className="font-bold mb-2 text-purple-400">Filtres</h3>
+          <div className="flex flex-wrap gap-2">
+            {['Aucun', 'Cinéma', 'Vibrant', 'Monochrome', 'Rétro', 'Futuriste'].map((filter) => (
+              <button 
+                key={filter}
+                className="px-3 py-1 bg-black/30 rounded-lg text-sm hover:bg-cyan-500/20 transition-colors"
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-4">
+          <h3 className="font-bold mb-2 text-goldDivine">Exportation</h3>
+          <div className="space-y-3">
+            <div className="flex justify-between">
+              <span>Format</span>
+              <span className="text-cyan-400">MP4</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Résolution</span>
+              <span className="text-cyan-400">1920×1080</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Durée estimée</div>
+              <span className="text-cyan-400">~2 min</span>
+            </div>
+            <DivineButton className="w-full mt-2">
+              Exporter cette prévisualisation
+            </DivineButton>
+          </div>
+        </DivineCard>
+      </div>
+    </div>
+  );
+};
+
+// 5. VariationGallery.tsx
+const VariationGallery: React.FC = () => {
+  const [layout, setLayout] = useState<'grid' | 'carousel' | 'timeline' | 'comparison'>('grid');
+  const [autoPlay, setAutoPlay] = useState(false);
+  
+  const variations = [
+    { id: 1, name: 'Variation Corporate', market: 'business', duration: '0:15' },
+    { id: 2, name: 'Variation Gaming', market: 'gaming', duration: '0:22' },
+    { id: 3, name: 'Variation Élégante', market: 'wedding', duration: '0:18' },
+    { id: 4, name: 'Variation Tech', market: 'tech', duration: '0:25' },
+    { id: 5, name: 'Variation Éducative', market: 'education', duration: '0:20' },
+    { id: 6, name: 'Variation Futuriste', market: 'tech', duration: '0:30' },
+  ];
+  
+  return (
+    <div className="relative">
+      <div className="flex flex-wrap justify-between items-center mb-6">
+        <h2 className="text-2xl font-bold text-cyan-400">GALERIE DE VARIATIONS</h2>
+        
+        <div className="flex flex-wrap gap-3 mt-2 sm:mt-0">
+          <div className="flex items-center">
+            <span className="mr-2 text-sm">Auto-play:</span>
+            <div 
+              className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer ${autoPlay ? 'bg-cyan-500' : 'bg-gray-700'}`}
+              onClick={() => setAutoPlay(!autoPlay)}
+            >
+              <motion.div 
+                className="bg-white w-4 h-4 rounded-full shadow-md"
+                animate={{ x: autoPlay ? 24 : 0 }}
+                transition={{ type: 'spring', stiffness: 700, damping: 30 }}
+              ></motion.div>
+            </div>
+          </div>
+          
+          <div className="flex border border-white/20 rounded-lg overflow-hidden">
+            {(['grid', 'carousel', 'timeline', 'comparison'] as const).map((mode) => (
+              <button 
+                key={mode}
+                className={`px-3 py-1 text-sm ${layout === mode ? 'bg-cyan-500' : 'bg-black/30'}`}
+                onClick={() => setLayout(mode)}
+              >
+                {mode === 'grid' ? 'Grille' : 
+                 mode === 'carousel' ? 'Carrousel' : 
+                 mode === 'timeline' ? 'Chronologie' : 'Comparaison'}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      
+      {layout === 'grid' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {variations.map((variation) => (
+            <DivineCard key={variation.id} className="overflow-hidden">
+              <div className="h-40 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 flex items-center justify-center">
+                <div className="text-4xl">??</div>
+              </div>
+              <div className="p-4">
+                <h3 className="font-bold mb-1">{variation.name}</h3>
+                <div className="flex justify-between text-sm text-gray-400">
+                  <span>{variation.market}</span>
+                  <span>{variation.duration}</span>
+                </div>
+                <div className="mt-3 flex space-x-2">
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                    Prévisualiser
+                  </DivineButton>
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                    Modifier
+                  </DivineButton>
+                </div>
+              </div>
+            </DivineCard>
+          ))}
+        </div>
+      )}
+      
+      {layout === 'carousel' && (
+        <div className="relative">
+          <div className="flex overflow-x-auto pb-4 hide-scrollbar">
+            {variations.map((variation) => (
+              <div key={variation.id} className="flex-shrink-0 w-80 mr-4">
+                <DivineCard className="overflow-hidden h-full">
+                  <div className="h-48 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 flex items-center justify-center">
+                    <div className="text-4xl">??</div>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="font-bold mb-1">{variation.name}</h3>
+                    <div className="flex justify-between text-sm text-gray-400 mb-3">
+                      <span>{variation.market}</span>
+                      <span>{variation.duration}</span>
+                    </div>
+                    <div className="w-full bg-gray-800 rounded-full h-2 mb-3">
+                      <div className="h-2 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300 w-3/4"></div>
+                    </div>
+                    <DivineButton className="w-full">
+                      Appliquer cette variation
+                    </DivineButton>
+                  </div>
+                </DivineCard>
+              </div>
+            ))}
+          </div>
+          
+          <div className="flex justify-center mt-4 space-x-2">
+            {variations.map((_, index) => (
+              <div 
+                key={index} 
+                className={`w-3 h-3 rounded-full ${index === 0 ? 'bg-cyan-500' : 'bg-gray-700'}`}
+              ></div>
+            ))}
+          </div>
+        </div>
+      )}
+      
+      {layout === 'timeline' && (
+        <div className="relative">
+          <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-cyan-500/30"></div>
+          
+          <div className="space-y-8 pl-16">
+            {variations.map((variation, index) => (
+              <motion.div 
+                key={variation.id}
+                className="relative"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.1 }}
+              >
+                <div className="absolute -left-11 top-4 w-6 h-6 rounded-full bg-cyan-500 flex items-center justify-center text-black font-bold">
+                  {index + 1}
+                </div>
+                
+                <DivineCard className="p-4">
+                  <div className="flex">
+                    <div className="w-24 h-24 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                      <div className="text-2xl">??</div>
+                    </div>
+                    <div>
+                      <h3 className="font-bold mb-1">{variation.name}</h3>
+                      <div className="flex text-sm text-gray-400 mb-2">
+                        <span className="mr-3">{variation.market}</span>
+                        <span>{variation.duration}</span>
+                      </div>
+                      <p className="text-sm mb-3">
+                        Variation optimisée pour le marché {variation.market} avec une durée de {variation.duration}
+                      </p>
+                      <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                        Voir les détails
+                      </DivineButton>
+                    </div>
+                  </div>
+                </DivineCard>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      )}
+      
+      {layout === 'comparison' && (
+        <div className="space-y-6">
+          {variations.slice(0, 3).map((variation, index) => (
+            <DivineCard key={variation.id} className="overflow-hidden">
+              <div className="flex flex-col md:flex-row">
+                <div className="md:w-1/2 p-6 border-r border-white/10">
+                  <h3 className="font-bold text-lg mb-4">Original</h3>
+                  <div className="h-4JUdGzvrMFDWrUUwY3toJATSeNwjn54LkCnKBPRzDuhzi5vSepHfUckJNxRL2gjkNrSqtCoRUrEDAgRwsQvVCjZbRyFTLRNyDmT1a1boZV">
+                    <div className="text-4xl">??</div>
+                  </div>
+                  <p className="text-sm text-gray-400">
+                    Effet original sans adaptation de marché
+                  </p>
+                </div>
+                
+                <div className="md:w-1/2 p-6">
+                  <h3 className="font-bold text-lg mb-4">{variation.name}</h3>
+                  <div className="h-4JUdGzvrMFDWrUUwY3toJATSeNwjn54LkCnKBPRzDuhzi5vSepHfUckJNxRL2gjkNrSqtCoRUrEDAgRwsQvVCjZbRyFTLRNyDmT1a1boZV">
+                    <div className="text-4xl">??</div>
+                  </div>
+                  <p className="text-sm text-gray-400 mb-3">
+                    Adapté pour le marché {variation.market}
+                  </p>
+                  <div className="flex space-x-2">
+                    <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                      Appliquer
+                    </DivineButton>
+                    <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                      Modifier
+                    </DivineButton>
+                  </div>
+                </div>
+              </div>
+            </DivineCard>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// 6. RealTimeAnalytics.tsx
+const RealTimeAnalytics: React.FC = () => {
+  const [liveMetrics, setLiveMetrics] = useState<SystemMetrics>({
+    cpu: 45,
+    gpu: 72,
+    memory: 60,
+    temperature: 68
+  });
+  
+  const [performanceGraphs] = useState([
+    { id: 'cpu', name: 'CPU', data: Array.from({ length: 20 }, () => Math.random() * 100) },
+    { id: 'gpu', name: 'GPU', data: Array.from({ length: 20 }, () => Math.random() * 100) },
+    { id: 'memory', name: 'Mémoire', data: Array.from({ length: 20 }, () => Math.random() * 100) },
+  ]);
+  
+  const [marketTrends] = useState([
+    { id: 'business', name: 'Business', value: 85, change: 5.2 },
+    { id: 'gaming', name: 'Gaming', value: 92, change: 2.1 },
+    { id: 'wedding', name: 'Wedding', value: 65, change: -1.8 },
+    { id: 'tech', name: 'Tech', value: 78, change: 3.7 },
+    { id: 'education', name: 'Education', value: 70, change: 0.9 },
+  ]);
+  
+  const [predictions] = useState([
+    { id: 'trend1', name: 'Montée des effets 3D', confidence: 87 },
+    { id: 'trend2', name: 'Demande pour formats verticaux', confidence: 92 },
+    { id: 'trend3', name: 'Animations minimalistes', confidence: 76 },
+  ]);
+  
+  // Simulation de métriques en temps réel
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLiveMetrics(prev => ({
+        cpu: Math.min(100, Math.max(10, prev.cpu + (Math.random() * 10 - 5))),
+        gpu: Math.min(100, Math.max(10, prev.gpu + (Math.random() * 15 - 7.5))),
+        memory: Math.min(100, Math.max(20, prev.memory + (Math.random() * 8 - 4))),
+        temperature: Math.min(90, Math.max(40, prev.temperature + (Math.random() * 3 - 1.5)))
+      }));
+    }, 2000);
+    
+    return () => clearInterval(interval);
+  }, []);
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">ANALYTIQUES EN TEMPS RÉEL</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Métriques système</h3>
+          
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>CPU</span>
+                <span>{liveMetrics.cpu.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${liveMetrics.cpu}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>GPU</span>
+                <span>{liveMetrics.gpu.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-purple-500 to-purple-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${liveMetrics.gpu}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Mémoire</span>
+                <span>{liveMetrics.memory.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-goldDivine to-yellow-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${liveMetrics.memory}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Température</span>
+                <span>{liveMetrics.temperature.toFixed(1)}°C</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className={`h-2.5 rounded-full ${
+                    liveMetrics.temperature < 60 
+                      ? 'bg-gradient-to-r from-green-500 to-green-300' 
+                      : liveMetrics.temperature < 80 
+                        ? 'bg-gradient-to-r from-yellow-500 to-yellow-300' 
+                        : 'bg-gradient-to-r from-red-500 to-red-300'
+                  }`}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(liveMetrics.temperature / 100) * 100}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Tendances marché</h3>
+          
+          <div className="space-y-4">
+            {marketTrends.map((trend) => (
+              <div key={trend.id}>
+                <div className="flex justify-between mb-1">
+                  <span>{trend.name}</span>
+                  <span className={trend.change > 0 ? 'text-green-500' : 'text-red-500'}>
+                    {trend.change > 0 ? '+' : ''}{trend.change}%
+                  </span>
+                </div>
+                <div className="w-full bg-gray-800 rounded-full h-2.5">
+                  <motion.div 
+                    className="h-2.5 rounded-full bg-gradient-to-r from-goldDivine to-yellow-300"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${trend.value}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-cyan-400">Performance graphiques</h3>
+          
+          <div className="space-y-6">
+            {performanceGraphs.map((graph) => (
+              <div key={graph.id}>
+                <div className="flex justify-between mb-2">
+                  <span>{graph.name}</span>
+                  <span>{graph.data[graph.data.length - 1].toFixed(1)}%</span>
+                </div>
+                <div className="h-20 flex items-end space-x-1">
+                  {graph.data.map((value, index) => (
+                    <motion.div 
+                      key={index}
+                      className="flex-1 bg-gradient-to-t from-cyan-500 to-cyan-300 rounded-t"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${value}%` }}
+                      transition={{ delay: index * 0.02, duration: 0.5 }}
+                    ></motion.div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Prédictions IA</h3>
+          
+          <div className="space-y-4">
+            {predictions.map((prediction) => (
+              <div key={prediction.id} className="p-4 bg-black/30 rounded-lg">
+                <div className="flex justify-between items-start mb-2">
+                  <h4 className="font-medium">{prediction.name}</h4>
+                  <span className="px-2 py-1 bg-purple-500/20 text-purple-300 rounded text-xs">
+                    {prediction.confidence}% confiance
+                  </span>
+                </div>
+                <p className="text-sm text-gray-400 mb-3">
+                  Basé sur l'analyse des tendances actuelles et des données historiques
+                </p>
+                <div className="w-full bg-gray-800 rounded-full h-2">
+                  <motion.div 
+                    className="h-2 rounded-full bg-gradient-to-r from-purple-500 to-purple-300"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${prediction.confidence}%` }}
+                    transition={{ duration: 0.5 }}
+                  ></motion.div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-goldDivine">Insights en temps réel</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 bg-black/30 rounded-lg">
+            <div className="text-3xl font-bold text-cyan-400 mb-2">87%</div>
+            <div className="text-sm text-gray-400">Taux de réussite des rendus</div>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg">
+            <div className="text-3xl font-bold text-purple-400 mb-2">4.2s</div>
+            <div className="text-sm text-gray-400">Temps moyen de traitement</div>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg">
+            <div className="text-3xl font-bold text-goldDivine mb-2">+24%</div>
+            <div className="text-sm text-gray-400">Efficacité améliorée</div>
+          </div>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 7. QualityScorecard.tsx
+const QualityScorecard: React.FC = () => {
+  const [qualityScore, setQualityScore] = useState({
+    visualScore: 87,
+    technicalScore: 92,
+    marketFit: 78,
+    overallRating: 85,
+    improvements: [
+      { id: 'imp1', title: 'Optimisation des couleurs', description: 'Ajuster la saturation pour une meilleure cohérence', impact: 'medium' },
+      { id: 'imp2', title: 'Réduction du bruit', description: 'Appliquer un filtre de réduction de bruit', impact: 'high' },
+      { id: 'imp3', title: 'Alignement au marché', description: 'Adapter les transitions pour le marché cible', impact: 'low' },
+    ]
+  });
+  
+  const radarData = [
+    { subject: 'Visuel', A: qualityScore.visualScore, fullMark: 100 },
+    { subject: 'Technique', A: qualityScore.technicalScore, fullMark: 100 },
+    { subject: 'Marché', A: qualityScore.marketFit, fullMark: 100 },
+    { subject: 'Performance', A: 88, fullMark: 100 },
+    { subject: 'Originalité', A: 82, fullMark: 100 },
+  ];
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">TABLEAU DE QUALITÉ</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Scores de qualité</h3>
+          
+          <div className="space-y-6">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Qualité visuelle</span>
+                <span>{qualityScore.visualScore}/100</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${qualityScore.visualScore}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Qualité technique</span>
+                <span>{qualityScore.technicalScore}/100</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-purple-500 to-purple-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${qualityScore.technicalScore}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Adéquation marché</span>
+                <span>{qualityScore.marketFit}/100</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-goldDivine to-yellow-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${qualityScore.marketFit}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div className="pt-4 border-t border-white/10">
+              <div className="flex justify-between items-center">
+                <span className="font-bold">Note globale</span>
+                <div className="relative">
+                  <div className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+                    {qualityScore.overallRating}/100
+                  </div>
+                  <div className="absolute -top-1 -right-6 text-xs bg-cyan-500 text-black rounded-full w-5 h-5 flex items-center justify-center">
+                    A
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Analyse radar</h3>
+          
+          <div className="relative h-64 flex items-center justify-center">
+            {/* Simulation d'un graphique radar */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-48 h-48 relative">
+                {/* Cercles concentriques */}
+                {[20, 40, 60, 80, 100].map((size, index) => (
+                  <div 
+                    key={index}
+                    className="absolute border border-white/10 rounded-full"
+                    style={{
+                      width: `${size}%`,
+                      height: `${size}%`,
+                      top: `${(100 - size) / 2}%`,
+                      left: `${(100 - size) / 2}%`,
+                    }}
+                  ></div>
+                ))}
+                
+                {/* Axes */}
+                {radarData.map((_, index) => (
+                  <div 
+                    key={index}
+                    className="absolute top-1/2 left-1/2 w-1/2 h-px bg-white/10 origin-left"
+                    style={{
+                      transform: `rotate(${index * 72}deg)`,
+                    }}
+                  ></div>
+                ))}
+                
+                {/* Points de données */}
+                {radarData.map((item, index) => {
+                  const angle = (index * 72) * (Math.PI / 180);
+                  const distance = (item.A / 100) * 50;
+                  const x = 50 + distance * Math.cos(angle);
+                  const y = 50 + distance * Math.sin(angle);
+                  
+                  return (
+                    <motion.div
+                      key={index}
+                      className="absolute w-3 h-3 bg-cyan-500 rounded-full"
+                      style={{
+                        left: `${x}%`,
+                        top: `${y}%`,
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                      initial={{ opacity: 0, scale: 0 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: index * 0.1 }}
+                    ></motion.div>
+                  );
+                })}
+                
+                {/* Forme remplie */}
+                <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100">
+                  <polygon
+                    points={radarData.map((item, index) => {
+                      const angle = (index * 72) * (Math.PI / 180);
+                      const distance = (item.A / 100) * 50;
+                      const x = 50 + distance * Math.cos(angle);
+                      const y = 50 + distance * Math.sin(angle);
+                      return `${x},${y}`;
+                    }).join(' ')}
+                    fill="rgba(0, 229, 255, 0.2)"
+                    stroke="rgba(0, 229, 255, 0.8)"
+                    strokeWidth="0.5"
+                  />
+                </svg>
+              </div>
+            </div>
+            
+            {/* Labels */}
+            {radarData.map((item, index) => {
+              const angle = (index * 72) * (Math.PI / 180);
+              const distance = 60;
+              const x = 50 + distance * Math.cos(angle);
+              const y = 50 + distance * Math.sin(angle);
+              
+              return (
+                <div
+                  key={index}
+                  className="absolute text-xs"
+                  style={{
+                    left: `${x}%`,
+                    top: `${y}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                >
+                  {item.subject}
+                </div>
+              );
+            })}
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-cyan-400">Suggestions d'amélioration</h3>
+        
+        <div className="space-y-4">
+          {qualityScore.improvements.map((improvement) => (
+            <div key={improvement.id} className="p-4 bg-black/30 rounded-lg">
+              <div className="flex justify-between items-start mb-2">
+                <h4 className="font-medium">{improvement.title}</h4>
+                <span className={`px-2 py-1 rounded text-xs ${
+                  improvement.impact === 'high' 
+                    ? 'bg-red-500/20 text-red-300' 
+                    : improvement.impact === 'medium' 
+                      ? 'bg-yellow-500/20 text-yellow-300' 
+                      : 'bg-green-500/20 text-green-300'
+                }`}>
+                  {improvement.impact === 'high' ? 'Impact élevé' : 
+                   improvement.impact === 'medium' ? 'Impact moyen' : 'Impact faible'}
+                </span>
+              </div>
+              <p className="text-sm text-gray-400 mb-3">{improvement.description}</p>
+              <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                Appliquer cette suggestion
+              </DivineButton>
+            </div>
+          ))}
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 8. RenderControlPanel.tsx
+const RenderControlPanel: React.FC = () => {
+  const [qualityPresets] = useState<QualityProfile[]>([
+    { id: 'low', name: 'Basse qualité', resolution: '720p', bitrate: '2 Mbps' },
+    { id: 'medium', name: 'Qualité standard', resolution: '1080p', bitrate: '5 Mbps' },
+    { id: 'high', name: 'Haute qualité', resolution: '1440p', bitrate: '10 Mbps' },
+    { id: 'ultra', name: 'Qualité ultra', resolution: '4K', bitrate: '25 Mbps' },
+  ]);
+  
+  const [selectedPreset, setSelectedPreset] = useState('high');
+  const [batchSettings, setBatchSettings] = useState<BatchConfig>({
+    parallel: 2,
+    priority: 'balanced'
+  });
+  const [advancedOptions, setAdvancedOptions] = useState<ProSettings>({
+    advancedEffects: true,
+    colorGrading: true,
+    audioEnhancement: false
+  });
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">PANNEAU DE CONTRÔLE DE RENDU</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Paramètres de qualité</h3>
+          
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            {qualityPresets.map((preset) => (
+              <div 
+                key={preset.id}
+                className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                  selectedPreset === preset.id 
+                    ? 'border-cyan-500 bg-cyan-500/10' 
+                    : 'border-white/10 hover:border-cyan-500/50'
+                }`}
+                onClick={() => setSelectedPreset(preset.id)}
+              >
+                <h4 className="font-bold mb-1">{preset.name}</h4>
+                <div className="text-sm text-gray-400">
+                  <div>{preset.resolution}</div>
+                  <div>{preset.bitrate}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm mb-2">Résolution personnalisée</label>
+              <div className="flex space-x-2">
+                <select className="flex-1 bg-black/30 border border-white/10 rounded-lg p-2">
+                  <option>1920×1080</option>
+                  <option>2560×1440</option>
+                  <option>3840×2160</option>
+                  <option>7680×4320</option>
+                </select>
+                <select className="flex-1 bg-black/30 border border-white/10 rounded-lg p-2">
+                  <option>16:9</option>
+                  <option>21:9</option>
+                  <option>4:3</option>
+                  <option>1:1</option>
+                </select>
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Débit binaire</label>
+              <div className="flex items-center">
+                <input 
+                  type="range" 
+                  min="1" 
+                  max="50" 
+                  defaultValue="10" 
+                  className="flex-1"
+                />
+                <span className="ml-3 w-16 text-center">10 Mbps</span>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Paramètres de traitement</h3>
+          
+          <div className="space-y-6">
+            <div>
+              <label className="block text-sm mb-2">Traitement parallèle</label>
+              <div className="flex items-center">
+                <input 
+                  type="range" 
+                  min="1" 
+                  max="8" 
+                  value={batchSettings.parallel}
+                  onChange={(e) => setBatchSettings({...batchSettings, parallel: parseInt(e.target.value)})}
+                  className="flex-1"
+                />
+                <span className="ml-3 w-16 text-center">{batchSettings.parallel} tâches</span>
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Priorité</label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['speed', 'balanced', 'quality'] as const).map((priority) => (
+                  <button
+                    key={priority}
+                    className={`py-2 rounded-lg ${
+                      batchSettings.priority === priority 
+                        ? 'bg-cyan-500' 
+                        : 'bg-black/30 hover:bg-cyan-500/20'
+                    }`}
+                    onClick={() => setBatchSettings({...batchSettings, priority})}
+                  >
+                    {priority === 'speed' ? 'Vitesse' : 
+                     priority === 'balanced' ? 'Équilibré' : 'Qualité'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Options avancées</label>
+              <div className="space-y-3">
+                <div className="flex items-center">
+                  <input 
+                    type="checkbox" 
+                    id="advancedEffects"
+                    checked={advancedOptions.advancedEffects}
+                    onChange={(e) => setAdvancedOptions({...advancedOptions, advancedEffects: e.target.checked})}
+                    className="mr-2"
+                  />
+                  <label htmlFor="advancedEffects">Effets avancés</label>
+                </div>
+                
+                <div className="flex items-center">
+                  <input 
+                    type="checkbox" 
+                    id="colorGrading"
+                    checked={advancedOptions.colorGrading}
+                    onChange={(e) => setAdvancedOptions({...advancedOptions, colorGrading: e.target.checked})}
+                    className="mr-2"
+                  />
+                  <label htmlFor="colorGrading">Correction des couleurs</label>
+                </div>
+                
+                <div className="flex items-center">
+                  <input 
+                    type="checkbox" 
+                    id="audioEnhancement"
+                    checked={advancedOptions.audioEnhancement}
+                    onChange={(e) => setAdvancedOptions({...advancedOptions, audioEnhancement: e.target.checked})}
+                    className="mr-2"
+                  />
+                  <label htmlFor="audioEnhancement">Amélioration audio</label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-red-400">Contrôles d'urgence</h3>
+        
+        <div className="flex flex-wrap gap-4">
+          <DivineButton variant="secondary">
+            Mettre en pause tous les rendus
+          </DivineButton>
+          
+          <DivineButton variant="danger">
+            <span className="mr-2">??</span> Arrêt d'urgence
+          </DivineButton>
+          
+          <DivineButton variant="secondary">
+            Redémarrer les rendus échoués
+          </DivineButton>
+          
+          <DivineButton variant="secondary">
+            Libérer les ressources système
+          </DivineButton>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 9. ProgressOrchestrator.tsx
+const ProgressOrchestrator: React.FC = () => {
+  const [progressState, setProgressState] = useState({
+    currentStage: 'rendering' as 'uploading' | 'analyzing' | 'rendering' | 'exporting' | 'completed',
+    stageProgress: 65,
+    overallProgress: 42,
+    estimatedTime: 180, // en secondes
+    resourceUsage: {
+      cpu: 78,
+      gpu: 85,
+      memory: 62,
+      disk: 34
+    }
+  });
+  
+  const stages = [
+    { id: 'uploading', name: 'Téléchargement', icon: '??' },
+    { id: 'analyzing', name: 'Analyse', icon: '??' },
+    { id: 'rendering', name: 'Rendu', icon: '??' },
+    { id: 'exporting', name: 'Exportation', icon: '??' },
+    { id: 'completed', name: 'Terminé', icon: '?' },
+  ];
+  
+  // Simulation de progression
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setProgressState(prev => {
+        const newStageProgress = Math.min(100, prev.stageProgress + Math.random() * 5);
+        const newOverallProgress = Math.min(100, prev.overallProgress + Math.random() * 2);
+        const newEstimatedTime = Math.max(0, prev.estimatedTime - 1);
+        
+        let newStage = prev.currentStage;
+        if (newStageProgress >= 100 && prev.currentStage !== 'completed') {
+          const currentIndex = stages.findIndex(s => s.id === prev.currentStage);
+          if (currentIndex < stages.length - 1) {
+            newStage = stages[currentIndex + 1].id as any;
+          }
+        }
+        
+        return {
+          ...prev,
+          currentStage: newStage,
+          stageProgress: newStage === prev.currentStage ? newStageProgress : 0,
+          overallProgress: newOverallProgress,
+          estimatedTime: newEstimatedTime,
+          resourceUsage: {
+            cpu: Math.min(100, Math.max(10, prev.resourceUsage.cpu + (Math.random() * 10 - 5))),
+            gpu: Math.min(100, Math.max(10, prev.resourceUsage.gpu + (Math.random() * 15 - 7.5))),
+            memory: Math.min(100, Math.max(20, prev.resourceUsage.memory + (Math.random() * 8 - 4))),
+            disk: Math.min(100, Math.max(0, prev.resourceUsage.disk + (Math.random() * 5 - 2.5)))
+          }
+        };
+      });
+    }, 1000);
+    
+    return () => clearInterval(interval);
+  }, []);
+  
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">ORCHESTRATEUR DE PROGRESSION</h2>
+      
+      <DivineCard className="p-6 mb-8">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h3 className="text-xl font-bold">
+              {stages.find(s => s.id === progressState.currentStage)?.name} en cours
+            </h3>
+            <p className="text-silverLiquid">
+              Temps restant estimé: {formatTime(progressState.estimatedTime)}
+            </p>
+          </div>
+          
+          <div className="text-right">
+            <div className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+              {progressState.overallProgress.toFixed(0)}%
+            </div>
+            <div className="text-sm text-gray-400">Progression globale</div>
+          </div>
+        </div>
+        
+        <div className="mb-8">
+          <div className="flex justify-between mb-2">
+            <span>{stages.find(s => s.id === progressState.currentStage)?.name}</span>
+            <span>{progressState.stageProgress.toFixed(0)}%</span>
+          </div>
+          <div className="w-full bg-gray-800 rounded-full h-4">
+            <motion.div 
+              className="h-4 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+              initial={{ width: 0 }}
+              animate={{ width: `${progressState.stageProgress}%` }}
+              transition={{ duration: 0.5 }}
+            ></motion.div>
+          </div>
+        </div>
+        
+        <div className="mb-8">
+          <div className="flex justify-between mb-2">
+            <span>Progression globale</span>
+            <span>{progressState.overallProgress.toFixed(0)}%</span>
+          </div>
+          <div className="w-full bg-gray-800 rounded-full h-4">
+            <motion.div 
+              className="h-4 rounded-full bg-gradient-to-r from-purple-500 to-purple-300"
+              initial={{ width: 0 }}
+              animate={{ width: `${progressState.overallProgress}%` }}
+              transition={{ duration: 0.5 }}
+            ></motion.div>
+          </div>
+        </div>
+        
+        <div className="flex justify-between">
+          {stages.map((stage, index) => {
+            const isActive = stage.id === progressState.currentStage;
+            const isCompleted = stages.findIndex(s => s.id === progressState.currentStage) > index;
+            
+            return (
+              <div key={stage.id} className="flex flex-col items-center">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl mb-2 ${
+                  isActive 
+                    ? 'bg-cyan-500 text-black' 
+                    : isCompleted 
+                      ? 'bg-green-500' 
+                      : 'bg-gray-800'
+                }`}>
+                  {stage.icon}
+                </div>
+                <div className="text-sm text-center">{stage.name}</div>
+              </div>
+            );
+          })}
+        </div>
+      </DivineCard>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Utilisation des ressources</h3>
+          
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>CPU</span>
+                <span>{progressState.resourceUsage.cpu.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressState.resourceUsage.cpu}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>GPU</span>
+                <span>{progressState.resourceUsage.gpu.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-purple-500 to-purple-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressState.resourceUsage.gpu}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Mémoire</span>
+                <span>{progressState.resourceUsage.memory.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-goldDivine to-yellow-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressState.resourceUsage.memory}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Disque</span>
+                <span>{progressState.resourceUsage.disk.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-green-500 to-green-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progressState.resourceUsage.disk}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Actions de contrôle</h3>
+          
+          <div className="space-y-4">
+            <DivineButton variant="secondary" className="w-full">
+              Mettre en pause le traitement
+            </DivineButton>
+            
+            <DivineButton variant="secondary" className="w-full">
+              Réduire la priorité
+            </DivineButton>
+            
+            <DivineButton variant="danger" className="w-full">
+              Annuler le traitement
+            </DivineButton>
+            
+            <div className="pt-4 border-t border-white/10">
+              <h4 className="font-medium mb-2">Options avancées</h4>
+              <div className="flex space-x-2">
+                <button className="flex-1 py-2 bg-black/30 rounded-lg hover:bg-cyan-500/20 transition-colors">
+                  Optimiser
+                </button>
+                <button className="flex-1 py-2 bg-black/30 rounded-lg hover:bg-cyan-500/20 transition-colors">
+                  Diagnostic
+                </button>
+                <button className="flex-1 py-2 bg-black/30 rounded-lg hover:bg-cyan-500/20 transition-colors">
+                  Logs
+                </button>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      </div>
+    </div>
+  );
+};
+
+// 10. ColorStudioPro.tsx
+const ColorStudioPro: React.FC = () => {
+  const [activeHarmony, setActiveHarmony] = useState('complementary');
+  const [customPalette, setCustomPalette] = useState([
+    '#0A0A0B', '#00E5FF', '#B400FF', '#FFD700', '#C0C0C0'
+  ]);
+  
+  const marketPalettes = [
+    { 
+      id: 'business', 
+      name: 'Business', 
+      colors: ['#0A192F', '#172A45', '#233554', '#64FFDA', '#8892B0'],
+      mood: 'Professionnel et fiable'
+    },
+    { 
+      id: 'gaming', 
+      name: 'Gaming', 
+      colors: ['#141E30', '#243B55', '#CC2E5D', '#F18F01', '#C73E1D'],
+      mood: 'Intense et immersif'
+    },
+    { 
+      id: 'wedding', 
+      name: 'Wedding', 
+      colors: ['#F8F9FA', '#E9ECEF', '#DEE2E6', '#F8B500', '#6A5ACD'],
+      mood: 'Romantique et élégant'
+    },
+    { 
+      id: 'tech', 
+      name: 'Tech', 
+      colors: ['#0F2027', '#203A43', '#2C5364', '#00E5FF', '#B400FF'],
+      mood: 'Futuriste et innovant'
+    },
+    { 
+      id: 'education', 
+      name: 'Education', 
+      colors: ['#FFFFFF', '#F0F4F8', '#D9E2EC', '#4361EE', '#3F37C9'],
+      mood: 'Accessible et engageant'
+    },
+  ];
+  
+  const harmonies = [
+    { id: 'complementary', name: 'Complémentaire' },
+    { id: 'analogous', name: 'Analogique' },
+    { id: 'triadic', name: 'Triadique' },
+    { id: 'monochromatic', name: 'Monochromatique' },
+    { id: 'split', name: 'Divisé' },
+  ];
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">STUDIO COULEUR PROFESSIONNEL</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Palette personnalisée</h3>
+          
+          <div className="mb-6">
+            <div className="flex justify-between mb-2">
+              <span>Harmonie active</span>
+              <span className="text-cyan-400">{harmonies.find(h => h.id === activeHarmony)?.name}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {harmonies.map((harmony) => (
+                <button
+                  key={harmony.id}
+                  className={`px-3 py-1 rounded-lg ${
+                    activeHarmony === harmony.id 
+                      ? 'bg-cyan-500' 
+                      : 'bg-black/30 hover:bg-cyan-500/20'
+                  }`}
+                  onClick={() => setActiveHarmony(harmony.id)}
+                >
+                  {harmony.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          <div className="mb-6">
+            <div className="flex justify-between mb-2">
+              <span>Couleurs</span>
+              <button className="text-cyan-400 text-sm">Ajouter une couleur</button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {customPalette.map((color, index) => (
+                <div key={index} className="flex flex-col items-center">
+                  <div 
+                    className="w-12 h-12 rounded-lg mb-1 cursor-pointer"
+                    style={{ backgroundColor: color }}
+                  ></div>
+                  <div className="text-xs">{color}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div className="mb-6">
+            <div className="flex justify-between mb-2">
+              <span>Sélecteur de couleur</span>
+            </div>
+            <div className="h-48 bg-gradient-to-br from-red-500 via-yellow-500 to-blue-500 rounded-lg relative mb-4">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-white/30 to-transparent"></div>
+              <div className="absolute w-6 h-6 rounded-full border-2 border-white shadow-lg" style={{ top: '40%', left: '60%' }}></div>
+            </div>
+            <div className="flex space-x-2">
+              <input 
+                type="text" 
+                value="#00E5FF" 
+                className="flex-1 bg-black/30 border border-white/10 rounded-lg p-2"
+              />
+              <button className="px-4 py-2 bg-cyan-500 rounded-lg">
+                Appliquer
+              </button>
+            </div>
+          </div>
+          
+          <DivineButton className="w-full">
+            Appliquer cette palette
+          </DivineButton>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Palettes de marché</h3>
+          
+          <div className="space-y-4">
+            {marketPalettes.map((palette) => (
+              <div key={palette.id} className="p-4 bg-black/30 rounded-lg">
+                <div className="flex justify-between items-start mb-3">
+                  <h4 className="font-bold">{palette.name}</h4>
+                  <span className="text-sm text-gray-400">{palette.mood}</span>
+                </div>
+                
+                <div className="flex h-12 rounded-lg overflow-hidden mb-3">
+                  {palette.colors.map((color, index) => (
+                    <div 
+                      key={index} 
+                      className="flex-1"
+                      style={{ backgroundColor: color }}
+                    ></div>
+                  ))}
+                </div>
+                
+                <div className="flex space-x-2">
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1 flex-1">
+                    Appliquer
+                  </DivineButton>
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1 flex-1">
+                    Modifier
+                  </DivineButton>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-cyan-400">Intelligence couleur</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 bg-black/30 rounded-lg">
+            <h4 className="font-bold mb-2 text-purple-400">Suggestions IA</h4>
+            <p className="text-sm text-gray-400 mb-3">
+              Basé sur votre contenu, nous recommandons une palette avec des tons froids pour une ambiance professionnelle.
+            </p>
+            <div className="flex h-8 rounded-md overflow-hidden mb-3">
+              <div className="flex-1 bg-blue-800"></div>
+              <div className="flex-1 bg-cyan-500"></div>
+              <div className="flex-1 bg-purple-600"></div>
+              <div className="flex-1 bg-gray-800"></div>
+            </div>
+            <DivineButton variant="secondary" className="text-xs px-3 py-1 w-full">
+              Appliquer les suggestions
+            </DivineButton>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg">
+            <h4 className="font-bold mb-2 text-goldDivine">Accessibilité</h4>
+            <p className="text-sm text-gray-400 mb-3">
+              Votre palette actuelle a un ratio de contraste de 4.5:1, ce qui est bon pour l'accessibilité.
+            </p>
+            <div className="flex items-center mb-3">
+              <div className="w-6 h-6 rounded-full bg-green-500 mr-2"></div>
+              <span className="text-sm">Conforme WCAG AA</span>
+            </div>
+            <DivineButton variant="secondary" className="text-xs px-3 py-1 w-full">
+              Améliorer l'accessibilité
+            </DivineButton>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg">
+            <h4 className="font-bold mb-2 text-cyan-400">Tendances</h4>
+            <p className="text-sm text-gray-400 mb-3">
+              Les palettes avec des tons pastel sont en hausse de 24% dans votre secteur.
+            </p>
+            <div className="flex h-8 rounded-md overflow-hidden mb-3">
+              <div className="flex-1 bg-pink-200"></div>
+              <div className="flex-1 bg-purple-200"></div>
+              <div className="flex-1 bg-blue-200"></div>
+              <div className="flex-1 bg-green-200"></div>
+            </div>
+            <DivineButton variant="secondary" className="text-xs px-3 py-1 w-full">
+              Explorer les tendances
+            </DivineButton>
+          </div>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 11. TemplateForge.tsx
+const TemplateForge: React.FC = () => {
+  const [templateLibrary] = useState([
+    { 
+      id: 't1', 
+      name: 'Corporate Intro', 
+      category: 'business', 
+      duration: '0:15', 
+      popularity: 92,
+      description: 'Introduction élégante pour présentations professionnelles'
+    },
+    { 
+      id: 't2', 
+      name: 'Gaming Montage', 
+      category: 'gaming', 
+      duration: '0:30', 
+      popularity: 87,
+      description: 'Montage dynamique pour streams et vidéos gaming'
+    },
+    { 
+      id: 't3', 
+      name: 'Wedding Highlights', 
+      category: 'wedding', 
+      duration: '0:45', 
+      popularity: 78,
+      description: 'Mise en valeur des moments forts d\'un mariage'
+    },
+    { 
+      id: 't4', 
+      name: 'Tech Product Launch', 
+      category: 'tech', 
+      duration: '0:25', 
+      popularity: 85,
+      description: 'Lancement percutant pour produits technologiques'
+    },
+    { 
+      id: 't5', 
+      name: 'Educational Explainer', 
+      category: 'education', 
+      duration: '0:20', 
+      popularity: 76,
+      description: 'Explication claire et concise de concepts complexes'
+    },
+    { 
+      id: 't6', 
+      name: 'Cinematic Title', 
+      category: 'cinema', 
+      duration: '0:10', 
+      popularity: 90,
+      description: 'Titre cinématographique avec effets époustouflants'
+    },
+  ]);
+  
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  
+  const categories = [
+    { id: 'all', name: 'Tous' },
+    { id: 'business', name: 'Business' },
+    { id: 'gaming', name: 'Gaming' },
+    { id: 'wedding', name: 'Wedding' },
+    { id: 'tech', name: 'Tech' },
+    { id: 'education', name: 'Education' },
+    { id: 'cinema', name: 'Cinéma' },
+  ];
+  
+  const filteredTemplates = selectedCategory === 'all' 
+    ? templateLibrary 
+    : templateLibrary.filter(t => t.category === selectedCategory);
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">FORGE DE TEMPLATES</h2>
+      
+      <div className="flex flex-wrap gap-2 mb-6">
+        {categories.map((category) => (
+          <button
+            key={category.id}
+            className={`px-4 py-2 rounded-lg ${
+              selectedCategory === category.id 
+                ? 'bg-cyan-500' 
+                : 'bg-black/30 hover:bg-cyan-500/20'
+            }`}
+            onClick={() => setSelectedCategory(category.id)}
+          >
+            {category.name}
+          </button>
+        ))}
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        {filteredTemplates.map((template) => (
+          <DivineCard 
+            key={template.id} 
+            className={`overflow-hidden cursor-pointer transition-all ${
+              selectedTemplate === template.id ? 'ring-2 ring-cyan-500' : ''
+            }`}
+            onClick={() => setSelectedTemplate(template.id)}
+          >
+            <div className="h-40 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 flex items-center justify-center">
+              <div className="text-4xl">??</div>
+            </div>
+            <div className="p-4">
+              <div className="flex justify-between items-start mb-2">
+                <h3 className="font-bold">{template.name}</h3>
+                <span className="px-2 py-1 bg-cyan-500/20 text-cyan-300 rounded text-xs">
+                  {template.popularity}% populaire
+                </span>
+              </div>
+              <p className="text-sm text-gray-400 mb-3">{template.description}</p>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-400">{template.category}</span>
+                <span className="text-gray-400">{template.duration}</span>
+              </div>
+            </div>
+          </DivineCard>
+        ))}
+      </div>
+      
+      {selectedTemplate && (
+        <DivineCard className="p-6 mb-8">
+          <div className="flex flex-col md:flex-row">
+            <div className="md:w-2/3 pr-0 md:pr-6 mb-6 md:mb-0">
+              <h3 className="text-xl font-bold mb-4">
+                {templateLibrary.find(t => t.id === selectedTemplate)?.name}
+              </h3>
+              
+              <div className="mb-6">
+                <h4 className="font-bold mb-2 text-purple-400">Aperçu</h4>
+                <div className="h-64 bg-gradient-to-br from-cyan-500/10 to-purple-500/10 rounded-lg flex items-center justify-center">
+                  <div className="text-6xl">??</div>
+                </div>
+              </div>
+              
+              <div className="mb-6">
+                <h4 className="font-bold mb-2 text-goldDivine">Personnalisation</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm mb-1">Titre</label>
+                    <input 
+                      type="text" 
+                      defaultValue="Titre du template"
+                      className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Sous-titre</label>
+                    <input 
+                      type="text" 
+                      defaultValue="Sous-titre optionnel"
+                      className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Couleur principale</label>
+                    <div className="flex items-center">
+                      <div className="w-8 h-8 rounded bg-cyan-500 mr-2"></div>
+                      <input 
+                        type="text" 
+                        defaultValue="#00E5FF"
+                        className="flex-1 bg-black/30 border border-white/10 rounded-lg p-2"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Couleur secondaire</label>
+                    <div className="flex items-center">
+                      <div className="w-8 h-8 rounded bg-purple-500 mr-2"></div>
+                      <input 
+                        type="text" 
+                        defaultValue="#B400FF"
+                        className="flex-1 bg-black/30 border border-white/10 rounded-lg p-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="md:w-1/3">
+              <h4 className="font-bold mb-4 text-cyan-400">Actions</h4>
+              
+              <div className="space-y-3">
+                <DivineButton className="w-full">
+                  Appliquer ce template
+                </DivineButton>
+                
+                <DivineButton variant="secondary" className="w-full">
+                  Prévisualiser avec mes effets
+                </DivineButton>
+                
+                <DivineButton variant="secondary" className="w-full">
+                  Enregistrer comme variante
+                </DivineButton>
+                
+                <DivineButton variant="secondary" className="w-full">
+                  Partager ce template
+                </DivineButton>
+                
+                <div className="pt-4 border-t border-white/10">
+                  <h4 className="font-bold mb-2 text-purple-400">Suggestions IA</h4>
+                  <p className="text-sm text-gray-400 mb-3">
+                    Basé sur votre projet, nous recommandons d'ajouter une transition de type "diapositive" pour une meilleure cohérence.
+                  </p>
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1 w-full">
+                    Appliquer les suggestions
+                  </DivineButton>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      )}
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-goldDivine">Créer un template personnalisé</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm mb-1">Nom du template</label>
+            <input 
+              type="text" 
+              placeholder="Mon template personnalisé"
+              className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-1">Catégorie</label>
+            <select className="w-full bg-black/30 border border-white/10 rounded-lg p-2">
+              <option>Business</option>
+              <option>Gaming</option>
+              <option>Wedding</option>
+              <option>Tech</option>
+              <option>Education</option>
+              <option>Cinéma</option>
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-1">Durée</label>
+            <input 
+              type="text" 
+              placeholder="0:30"
+              className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+            />
+          </div>
+        </div>
+        
+        <div className="mt-4">
+          <label className="block text-sm mb-1">Description</label>
+          <textarea 
+            placeholder="Décrivez votre template..."
+            className="w-full bg-black/30 border border-white/10 rounded-lg p-2 h-24"
+          ></textarea>
+        </div>
+        
+        <div className="mt-6 flex justify-end">
+          <DivineButton>
+            Créer le template
+          </DivineButton>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 12. PackAssemblyStudio.tsx
+const PackAssemblyStudio: React.FC = () => {
+  const [packStructure, setPackStructure] = useState<PackStructure>({
+    name: 'Pack Business Pro',
+    files: [
+      'intro.mp4',
+      'transition.mp4',
+      'outro.mp4',
+      'logo.png',
+      'background.mp4'
+    ],
+    size: 245 // en MB
+  });
+  
+  const [compressionSettings, setCompressionSettings] = useState<CompressionConfig>({
+    level: 7,
+    format: 'MP4'
+  });
+  
+  const [deliveryOptions] = useState<DeliveryMethod[]>([
+    { id: 'download', name: 'Téléchargement direct', icon: '??' },
+    { id: 'cloud', name: 'Cloud Storage', icon: '??' },
+    { id: 'email', name: 'Email', icon: '??' },
+    { id: 'api', name: 'API Integration', icon: '??' },
+  ]);
+  
+  const [selectedDelivery, setSelectedDelivery] = useState('download');
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">STUDIO D'ASSEMBLAGE DE PACK</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Structure du pack</h3>
+          
+          <div className="mb-6">
+            <label className="block text-sm mb-2">Nom du pack</label>
+            <input 
+              type="text" 
+              value={packStructure.name}
+              onChange={(e) => setPackStructure({...packStructure, name: e.target.value})}
+              className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+            />
+          </div>
+          
+          <div className="mb-6">
+            <div className="flex justify-between items-center mb-2">
+              <span>Fichiers inclus</span>
+              <span className="text-sm text-gray-400">{packStructure.files.length} fichiers</span>
+            </div>
+            
+            <div className="bg-black/30 rounded-lg p-4 max-h-60 overflow-y-auto">
+              {packStructure.files.map((file, index) => (
+                <div key={index} className="flex items-center py-2 border-b border-white/5 last:border-0">
+                  <div className="mr-3">
+                    {file.endsWith('.mp4') ? '??' : 
+                     file.endsWith('.png') || file.endsWith('.jpg') ? '???' : 
+                     file.endsWith('.mp3') || file.endsWith('.wav') ? '??' : '??'}
+                  </div>
+                  <div className="flex-1">{file}</div>
+                  <button className="text-red-500 hover:text-red-400">
+                    ?
+                  </button>
+                </div>
+              ))}
+            </div>
+            
+            <div className="mt-3">
+              <DivineButton variant="secondary" className="text-sm px-3 py-1">
+                + Ajouter un fichier
+              </DivineButton>
+            </div>
+          </div>
+          
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <span>Taille estimée</span>
+              <span className="text-cyan-400">{packStructure.size} MB</span>
+            </div>
+            <div className="w-full bg-gray-800 rounded-full h-2.5">
+              <motion.div 
+                className="h-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                initial={{ width: 0 }}
+                animate={{ width: `${Math.min(100, packStructure.size / 5)}%` }}
+                transition={{ duration: 0.5 }}
+              ></motion.div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Paramètres de compression</h3>
+          
+          <div className="mb-6">
+            <label className="block text-sm mb-2">Niveau de compression</label>
+            <div className="flex items-center">
+              <input 
+                type="range" 
+                min="1" 
+                max="10" 
+                value={compressionSettings.level}
+                onChange={(e) => setCompressionSettings({...compressionSettings, level: parseInt(e.target.value)})}
+                className="flex-1"
+              />
+              <span className="ml-3 w-16 text-center">{compressionSettings.level}/10</span>
+            </div>
+            <div className="text-sm text-gray-400 mt-1">
+              {compressionSettings.level < 4 ? 'Qualité maximale, taille plus grande' : 
+               compressionSettings.level < 7 ? 'Équilibre qualité/taille' : 
+               'Taille minimale, qualité réduite'}
+            </div>
+          </div>
+          
+          <div className="mb-6">
+            <label className="block text-sm mb-2">Format de sortie</label>
+            <div className="grid grid-cols-2 gap-2">
+              {['MP4', 'MOV', 'AVI', 'GIF'].map((format) => (
+                <button
+                  key={format}
+                  className={`py-2 rounded-lg ${
+                    compressionSettings.format === format 
+                      ? 'bg-cyan-500' 
+                      : 'bg-black/30 hover:bg-cyan-500/20'
+                  }`}
+                  onClick={() => setCompressionSettings({...compressionSettings, format})}
+                >
+                  {format}
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          <div className="mb-6">
+            <label className="block text-sm mb-2">Résolution</label>
+            <div className="grid grid-cols-3 gap-2">
+              {['720p', '1080p', '4K'].map((res) => (
+                <button
+                  key={res}
+                  className="py-2 bg-black/30 rounded-lg hover:bg-cyan-500/20 transition-colors"
+                >
+                  {res}
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-2">Options avancées</label>
+            <div className="space-y-2">
+              <div className="flex items-center">
+                <input type="checkbox" id="metadata" className="mr-2" />
+                <label htmlFor="metadata">Inclure les métadonnées</label>
+              </div>
+              <div className="flex items-center">
+                <input type="checkbox" id="watermark" className="mr-2" />
+                <label htmlFor="watermark">Ajouter un filigrane</label>
+              </div>
+              <div className="flex items-center">
+                <input type="checkbox" id="preview" className="mr-2" defaultChecked />
+                <label htmlFor="preview">Générer un aperçu</label>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6 mb-8">
+        <h3 className="font-bold text-lg mb-4 text-cyan-400">Options de livraison</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          {deliveryOptions.map((option) => (
+            <div 
+              key={option.id}
+              className={`p-4 rounded-lg border cursor-pointer transition-all ${
+                selectedDelivery === option.id 
+                  ? 'border-cyan-500 bg-cyan-500/10' 
+                  : 'border-white/10 hover:border-cyan-500/50'
+              }`}
+              onClick={() => setSelectedDelivery(option.id)}
+            >
+              <div className="text-3xl mb-2">{option.icon}</div>
+              <h4 className="font-bold mb-1">{option.name}</h4>
+              <p className="text-sm text-gray-400">
+                {option.id === 'download' && 'Téléchargement direct après génération'}
+                {option.id === 'cloud' && 'Stockage cloud sécurisé avec lien de partage'}
+                {option.id === 'email' && 'Envoi par email avec pièce jointe'}
+                {option.id === 'api' && 'Intégration via API pour automatisation'}
+              </p>
+            </div>
+          ))}
+        </div>
+        
+        <div className="flex justify-between items-center">
+          <div>
+            <h4 className="font-bold mb-1">Résumé du pack</h4>
+            <p className="text-sm text-gray-400">
+              {packStructure.files.length} fichiers • {packStructure.size} MB • {compressionSettings.format}
+            </p>
+          </div>
+          
+          <DivineButton>
+            Générer le pack
+          </DivineButton>
+        </div>
+      </DivineCard>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-purple-400">Validation du pack</h3>
+        
+        <div className="space-y-4">
+          <div className="flex items-center">
+            <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center mr-3">?</div>
+            <span>Tous les fichiers sont valides</span>
+          </div>
+          
+          <div className="flex items-center">
+            <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center mr-3">?</div>
+            <span>La taille du pack est optimale</span>
+          </div>
+          
+          <div className="flex items-center">
+            <div className="w-6 h-6 rounded-full bg-yellow-500 flex items-center justify-center mr-3">!</div>
+            <span>Certains fichiers pourraient bénéficier d'une compression supplémentaire</span>
+          </div>
+          
+          <div className="flex items-center">
+            <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center mr-3">?</div>
+            <span>Le format de sortie est compatible avec toutes les plateformes</span>
+          </div>
+        </div>
+        
+        <div className="mt-6 flex justify-end">
+          <DivineButton>
+            Valider et générer
+          </DivineButton>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 13. DownloadPortal.tsx
+const DownloadPortal: React.FC = () => {
+  const [readyPacks] = useState<CompletedPack[]>([
+    { id: 'p1', name: 'Pack Business Pro', size: '245 MB', date: '2023-06-15' },
+    { id: 'p2', name: 'Pack Gaming Elite', size: '512 MB', date: '2023-06-14' },
+    { id: 'p3', name: 'Pack Wedding Elegant', size: '189 MB', date: '2023-06-12' },
+    { id: 'p4', name: 'Pack Tech Innovator', size: '378 MB', date: '2023-06-10' },
+  ]);
+  
+  const [downloadHistory] = useState<DownloadRecord[]>([
+    { id: 'd1', packId: 'p1', date: '2023-06-15 14:30', status: 'completed' },
+    { id: 'd2', packId: 'p2', date: '2023-06-14 09:15', status: 'completed' },
+    { id: 'd3', packId: 'p3', date: '2023-06-12 16:45', status: 'completed' },
+    { id: 'd4', packId: 'p4', date: '2023-06-10 11:20', status: 'failed' },
+  ]);
+  
+  const [sharableLinks] = useState<ShareLink[]>([
+    { id: 'l1', url: 'https://demomaker.app/share/abc123', expires: '2023-07-15' },
+    { id: 'l2', url: 'https://demomaker.app/share/def456', expires: '2023-07-20' },
+  ]);
+  
+  const [archiveManagement, setArchiveManagement] = useState<ArchiveConfig>({
+    autoArchive: true,
+    retentionDays: 30
+  });
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">PORTAIL DE TÉLÉCHARGEMENT</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Packs prêts</h3>
+          
+          <div className="space-y-4">
+            {readyPacks.map((pack) => (
+              <div key={pack.id} className="p-4 bg-black/30 rounded-lg">
+                <div className="flex justify-between items-start mb-2">
+                  <h4 className="font-bold">{pack.name}</h4>
+                  <span className="text-sm text-gray-400">{pack.date}</span>
+                </div>
+                
+                <div className="flex justify-between items-center mb-3">
+                  <span className="text-sm text-gray-400">{pack.size}</span>
+                  <div className="flex space-x-2">
+                    <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                      Télécharger
+                    </DivineButton>
+                    <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                      Partager
+                    </DivineButton>
+                  </div>
+                </div>
+                
+                <div className="w-full bg-gray-800 rounded-full h-2">
+                  <div className="h-2 rounded-full bg-gradient-to-r from-green-500 to-green-300 w-full"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Historique de téléchargement</h3>
+          
+          <div className="space-y-4">
+            {downloadHistory.map((record) => {
+              const pack = readyPacks.find(p => p.id === record.packId);
+              
+              return (
+                <div key={record.id} className="p-4 bg-black/30 rounded-lg">
+                  <div className="flex justify-between items-start mb-2">
+                    <h4 className="font-bold">{pack?.name || 'Pack inconnu'}</h4>
+                    <span className={`px-2 py-1 rounded text-xs ${
+                      record.status === 'completed' 
+                        ? 'bg-green-500/20 text-green-300' 
+                        : 'bg-red-500/20 text-red-300'
+                    }`}>
+                      {record.status === 'completed' ? 'Terminé' : 'Échoué'}
+                    </span>
+                  </div>
+                  
+                  <div className="text-sm text-gray-400 mb-3">
+                    {record.date}
+                  </div>
+                  
+                  {record.status === 'failed' && (
+                    <DivineButton variant="danger" className="text-xs px-3 py-1">
+                      Réessayer le téléchargement
+                    </DivineButton>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </DivineCard>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-cyan-400">Liens partageables</h3>
+          
+          <div className="space-y-4">
+            {sharableLinks.map((link) => (
+              <div key={link.id} className="p-4 bg-black/30 rounded-lg">
+                <div className="flex justify-between items-start mb-2">
+                  <h4 className="font-bold">Lien de partage</h4>
+                  <span className="text-sm text-gray-400">Expire: {link.expires}</span>
+                </div>
+                
+                <div className="flex items-center mb-3">
+                  <input 
+                    type="text" 
+                    value={link.url} 
+                    readOnly 
+                    className="flex-1 bg-black/50 border border-white/10 rounded-l-lg p-2 text-sm"
+                  />
+                  <button className="px-3 py-2 bg-cyan-500 rounded-r-lg">
+                    Copier
+                  </button>
+                </div>
+                
+                <div className="flex space-x-2">
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                    Régénérer
+                  </DivineButton>
+                  <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                    Révoquer
+                  </DivineButton>
+                </div>
+              </div>
+            ))}
+            
+            <DivineButton variant="secondary" className="w-full">
+              Créer un nouveau lien de partage
+            </DivineButton>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Gestion des archives</h3>
+          
+          <div className="space-y-4">
+            <div className="flex items-center">
+              <input 
+                type="checkbox" 
+                id="autoArchive"
+                checked={archiveManagement.autoArchive}
+                onChange={(e) => setArchiveManagement({...archiveManagement, autoArchive: e.target.checked})}
+                className="mr-2"
+              />
+              <label htmlFor="autoArchive">Archiver automatiquement les anciens packs</label>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Durée de rétention (jours)</label>
+              <input 
+                type="number" 
+                min="1" 
+                max="365"
+                value={archiveManagement.retentionDays}
+                onChange={(e) => setArchiveManagement({...archiveManagement, retentionDays: parseInt(e.target.value)})}
+                className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+              />
+            </div>
+            
+            <div className="pt-4 border-t border-white/10">
+              <h4 className="font-bold mb-2">Actions</h4>
+              <div className="flex flex-wrap gap-2">
+                <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                  Archiver maintenant
+                </DivineButton>
+                <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                  Voir les archives
+                </DivineButton>
+                <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                  Exporter la liste
+                </DivineButton>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-goldDivine">Statistiques de téléchargement</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="p-4 bg-black/30 rounded-lg text-center">
+            <div className="text-3xl font-bold text-cyan-400 mb-1">24</div>
+            <div className="text-sm text-gray-400">Packs générés</div>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg text-center">
+            <div className="text-3xl font-bold text-purple-400 mb-1">87</div>
+            <div className="text-sm text-gray-400">Téléchargements</div>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg text-center">
+            <div className="text-3xl font-bold text-goldDivine mb-1">12</div>
+            <div className="text-sm text-gray-400">Liens actifs</div>
+          </div>
+          
+          <div className="p-4 bg-black/30 rounded-lg text-center">
+            <div className="text-3xl font-bold text-green-500 mb-1">4.2GB</div>
+            <div className="text-sm text-gray-400">Espace utilisé</div>
+          </div>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 14. SystemMonitorPro.tsx
+const SystemMonitorPro: React.FC = () => {
+  const [resourceUsage, setResourceUsage] = useState<ResourceMetrics>({
+    cpu: 45,
+    gpu: 72,
+    memory: 60,
+    disk: 34
+  });
+  
+  const [performanceGraphs] = useState<PerformanceData[][]>([
+    Array.from({ length: 20 }, (_, i) => ({ timestamp: i, value: Math.random() * 100, metric: 'cpu' })),
+    Array.from({ length: 20 }, (_, i) => ({ timestamp: i, value: Math.random() * 100, metric: 'gpu' })),
+    Array.from({ length: 20 }, (_, i) => ({ timestamp: i, value: Math.random() * 100, metric: 'memory' })),
+  ]);
+  
+  const [healthStatus] = useState<SystemHealth>({
+    status: 'optimal',
+    issues: []
+  });
+  
+  const [optimizationSuggestions] = useState<OptimizationTip[]>([
+    { 
+      id: 'opt1', 
+      title: 'Fermer les applications inutilisées', 
+      description: 'Plusieurs applications consomment des ressources inutilement', 
+      impact: 'medium' 
+    },
+    { 
+      id: 'opt2', 
+      title: 'Mettre à jour les pilotes GPU', 
+      description: 'Des pilotes plus récents pourraient améliorer les performances', 
+      impact: 'high' 
+    },
+    { 
+      id: 'opt3', 
+      title: 'Augmenter la mémoire virtuelle', 
+      description: 'Votre système manque de mémoire physique', 
+      impact: 'low' 
+    },
+  ]);
+  
+  // Simulation de métriques en temps réel
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setResourceUsage(prev => ({
+        cpu: Math.min(100, Math.max(10, prev.cpu + (Math.random() * 10 - 5))),
+        gpu: Math.min(100, Math.max(10, prev.gpu + (Math.random() * 15 - 7.5))),
+        memory: Math.min(100, Math.max(20, prev.memory + (Math.random() * 8 - 4))),
+        disk: Math.min(100, Math.max(0, prev.disk + (Math.random() * 5 - 2.5)))
+      }));
+    }, 2000);
+    
+    return () => clearInterval(interval);
+  }, []);
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">MONITEUR SYSTÈME PROFESSIONNEL</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Utilisation des ressources</h3>
+          
+          <div className="space-y-4">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>CPU</span>
+                <span>{resourceUsage.cpu.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-cyan-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${resourceUsage.cpu}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>GPU</span>
+                <span>{resourceUsage.gpu.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-purple-500 to-purple-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${resourceUsage.gpu}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Mémoire</span>
+                <span>{resourceUsage.memory.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-goldDivine to-yellow-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${resourceUsage.memory}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+            
+            <div>
+              <div className="flex justify-between mb-1">
+                <span>Disque</span>
+                <span>{resourceUsage.disk.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2.5">
+                <motion.div 
+                  className="h-2.5 rounded-full bg-gradient-to-r from-green-500 to-green-300"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${resourceUsage.disk}%` }}
+                  transition={{ duration: 0.5 }}
+                ></motion.div>
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">État de santé</h3>
+          
+          <div className="flex items-center justify-center mb-6">
+            <div className={`w-32 h-32 rounded-full flex items-center justify-center ${
+              healthStatus.status === 'optimal' 
+                ? 'bg-green-500/20 border-2 border-green-500' 
+                : healthStatus.status === 'warning' 
+                  ? 'bg-yellow-500/20 border-2 border-yellow-500' 
+                  : 'bg-red-500/20 border-2 border-red-500'
+            }`}>
+              <div className={`text-4xl ${
+                healthStatus.status === 'optimal' 
+                  ? 'text-green-500' 
+                  : healthStatus.status === 'warning' 
+                    ? 'text-yellow-500' 
+                    : 'text-red-500'
+              }`}>
+                {healthStatus.status === 'optimal' ? '?' : 
+                 healthStatus.status === 'warning' ? '!' : '?'}
+              </div>
+            </div>
+          </div>
+          
+          <div className="text-center mb-4">
+            <div className={`text-xl font-bold ${
+              healthStatus.status === 'optimal' 
+                ? 'text-green-500' 
+                : healthStatus.status === 'warning' 
+                  ? 'text-yellow-500' 
+                  : 'text-red-500'
+            }`}>
+              {healthStatus.status === 'optimal' ? 'Optimal' : 
+               healthStatus.status === 'warning' ? 'Attention requise' : 'Critique'}
+            </div>
+            <p className="text-sm text-gray-400">
+              {healthStatus.status === 'optimal' 
+                ? 'Votre système fonctionne de manière optimale' 
+                : healthStatus.status === 'warning' 
+                  ? 'Des problèmes mineurs ont été détectés' 
+                  : 'Des problèmes critiques nécessitent une attention immédiate'}
+            </p>
+          </div>
+          
+          {healthStatus.issues.length > 0 && (
+            <div>
+              <h4 className="font-bold mb-2 text-red-400">Problèmes détectés</h4>
+              <ul className="text-sm text-gray-400 space-y-1">
+                {healthStatus.issues.map((issue, index) => (
+                  <li key={index} className="flex items-start">
+                    <span className="text-red-500 mr-2">•</span>
+                    <span>{issue}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </DivineCard>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-cyan-400">Graphiques de performance</h3>
+          
+          <div className="space-y-6">
+            {performanceGraphs.map((graph, index) => (
+              <div key={index}>
+                <div className="flex justify-between mb-2">
+                  <span>{graph[0].metric.toUpperCase()}</span>
+                  <span>{graph[graph.length - 1].value.toFixed(1)}%</span>
+                </div>
+                <div className="h-20 flex items-end space-x-1">
+                  {graph.map((data, i) => (
+                    <motion.div 
+                      key={i}
+                      className="flex-1 bg-gradient-to-t from-cyan-500 to-cyan-300 rounded-t"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${data.value}%` }}
+                      transition={{ delay: i * 0.02, duration: 0.5 }}
+                    ></motion.div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Suggestions d'optimisation</h3>
+          
+          <div className="space-y-4">
+            {optimizationSuggestions.map((suggestion) => (
+              <div key={suggestion.id} className="p-4 bg-black/30 rounded-lg">
+                <div className="flex justify-between items-start mb-2">
+                  <h4 className="font-medium">{suggestion.title}</h4>
+                  <span className={`px-2 py-1 rounded text-xs ${
+                    suggestion.impact === 'high' 
+                      ? 'bg-red-500/20 text-red-300' 
+                      : suggestion.impact === 'medium' 
+                        ? 'bg-yellow-500/20 text-yellow-300' 
+                        : 'bg-green-500/20 text-green-300'
+                  }`}>
+                    {suggestion.impact === 'high' ? 'Impact élevé' : 
+                     suggestion.impact === 'medium' ? 'Impact moyen' : 'Impact faible'}
+                  </span>
+                </div>
+                <p className="text-sm text-gray-400 mb-3">{suggestion.description}</p>
+                <DivineButton variant="secondary" className="text-xs px-3 py-1">
+                  Appliquer
+                </DivineButton>
+              </div>
+            ))}
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-goldDivine">Actions système</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <DivineButton variant="secondary" className="h-16 flex flex-col items-center justify-center">
+            <span className="text-xl mb-1">??</span>
+            <span>Redémarrer les services</span>
+          </DivineButton>
+          
+          <DivineButton variant="secondary" className="h-16 flex flex-col items-center justify-center">
+            <span className="text-xl mb-1">??</span>
+            <span>Nettoyer le cache</span>
+          </DivineButton>
+          
+          <DivineButton variant="danger" className="h-16 flex flex-col items-center justify-center">
+            <span className="text-xl mb-1">??</span>
+            <span>Réinitialiser système</span>
+          </DivineButton>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// 15. SettingsCommandCenter.tsx
+const SettingsCommandCenter: React.FC = () => {
+  const [renderPreferences, setRenderPreferences] = useState<RenderConfig>({
+    quality: 'high',
+    format: 'MP4',
+    advanced: true
+  });
+  
+  const [uiCustomization, setUiCustomization] = useState<UIConfig>({
+    theme: 'dark',
+    animations: true,
+    density: 'normal'
+  });
+  
+  const [performanceProfile, setPerformanceProfile] = useState<PerformanceConfig>({
+    mode: 'balanced',
+    maxMemory: 4096,
+    gpuAcceleration: true
+  });
+  
+  const [integrationSettings, setIntegrationSettings] = useState<IntegrationConfig>({
+    cloudSync: true,
+    notifications: true,
+    plugins: ['plugin1', 'plugin2']
+  });
+  
+  return (
+    <div className="relative">
+      <h2 className="text-2xl font-bold mb-6 text-cyan-400">CENTRE DE COMMANDE PARAMÈTRES</h2>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Préférences de rendu</h3>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm mb-2">Qualité par défaut</label>
+              <select 
+                value={renderPreferences.quality}
+                onChange={(e) => setRenderPreferences({...renderPreferences, quality: e.target.value})}
+                className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+              >
+                <option value="low">Basse</option>
+                <option value="medium">Moyenne</option>
+                <option value="high">Haute</option>
+                <option value="ultra">Ultra</option>
+              </select>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Format par défaut</label>
+              <select 
+                value={renderPreferences.format}
+                onChange={(e) => setRenderPreferences({...renderPreferences, format: e.target.value})}
+                className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+              >
+                <option value="MP4">MP4</option>
+                <option value="MOV">MOV</option>
+                <option value="AVI">AVI</option>
+                <option value="GIF">GIF</option>
+              </select>
+            </div>
+            
+            <div className="flex items-center">
+              <input 
+                type="checkbox" 
+                id="advanced"
+                checked={renderPreferences.advanced}
+                onChange={(e) => setRenderPreferences({...renderPreferences, advanced: e.target.checked})}
+                className="mr-2"
+              />
+              <label htmlFor="advanced">Activer les options avancées par défaut</label>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-goldDivine">Personnalisation de l'interface</h3>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm mb-2">Thème</label>
+              <div className="grid grid-cols-3 gap-2">
+                {['dark', 'light', 'auto'].map((theme) => (
+                  <button
+                    key={theme}
+                    className={`py-2 rounded-lg ${
+                      uiCustomization.theme === theme 
+                        ? 'bg-cyan-500' 
+                        : 'bg-black/30 hover:bg-cyan-500/20'
+                    }`}
+                    onClick={() => setUiCustomization({...uiCustomization, theme})}
+                  >
+                    {theme === 'dark' ? 'Sombre' : 
+                     theme === 'light' ? 'Clair' : 'Auto'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Animations</label>
+              <div className="flex items-center">
+                <div 
+                  className={`w-12 h-6 flex items-center rounded-full p-1 cursor-pointer ${uiCustomization.animations ? 'bg-cyan-500' : 'bg-gray-700'}`}
+                  onClick={() => setUiCustomization({...uiCustomization, animations: !uiCustomization.animations})}
+                >
+                  <motion.div 
+                    className="bg-white w-4 h-4 rounded-full shadow-md"
+                    animate={{ x: uiCustomization.animations ? 24 : 0 }}
+                    transition={{ type: 'spring', stiffness: 700, damping: 30 }}
+                  ></motion.div>
+                </div>
+                <span className="ml-3">
+                  {uiCustomization.animations ? 'Activées' : 'Désactivées'}
+                </span>
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Densité</label>
+              <div className="grid grid-cols-3 gap-2">
+                {['compact', 'normal', 'spacious'].map((density) => (
+                  <button
+                    key={density}
+                    className={`py-2 rounded-lg ${
+                      uiCustomization.density === density 
+                        ? 'bg-cyan-500' 
+                        : 'bg-black/30 hover:bg-cyan-500/20'
+                    }`}
+                    onClick={() => setUiCustomization({...uiCustomization, density: density as any})}
+                  >
+                    {density === 'compact' ? 'Compacte' : 
+                     density === 'normal' ? 'Normale' : 'Spacieuse'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      </div>
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-cyan-400">Profil de performance</h3>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm mb-2">Mode</label>
+              <div className="grid grid-cols-3 gap-2">
+                {['eco', 'balanced', 'performance'].map((mode) => (
+                  <button
+                    key={mode}
+                    className={`py-2 rounded-lg ${
+                      performanceProfile.mode === mode 
+                        ? 'bg-cyan-500' 
+                        : 'bg-black/30 hover:bg-cyan-500/20'
+                    }`}
+                    onClick={() => setPerformanceProfile({...performanceProfile, mode: mode as any})}
+                  >
+                    {mode === 'eco' ? 'Éco' : 
+                     mode === 'balanced' ? 'Équilibré' : 'Performance'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Mémoire maximale (MB)</label>
+              <input 
+                type="number" 
+                min="512" 
+                max="16384"
+                value={performanceProfile.maxMemory}
+                onChange={(e) => setPerformanceProfile({...performanceProfile, maxMemory: parseInt(e.target.value)})}
+                className="w-full bg-black/30 border border-white/10 rounded-lg p-2"
+              />
+            </div>
+            
+            <div className="flex items-center">
+              <input 
+                type="checkbox" 
+                id="gpuAcceleration"
+                checked={performanceProfile.gpuAcceleration}
+                onChange={(e) => setPerformanceProfile({...performanceProfile, gpuAcceleration: e.target.checked})}
+                className="mr-2"
+              />
+              <label htmlFor="gpuAcceleration">Accélération GPU</label>
+            </div>
+          </div>
+        </DivineCard>
+        
+        <DivineCard className="p-6">
+          <h3 className="font-bold text-lg mb-4 text-purple-400">Paramètres d'intégration</h3>
+          
+          <div className="space-y-4">
+            <div className="flex items-center">
+              <input 
+                type="checkbox" 
+                id="cloudSync"
+                checked={integrationSettings.cloudSync}
+                onChange={(e) => setIntegrationSettings({...integrationSettings, cloudSync: e.target.checked})}
+                className="mr-2"
+              />
+              <label htmlFor="cloudSync">Synchronisation cloud</label>
+            </div>
+            
+            <div className="flex items-center">
+              <input 
+                type="checkbox" 
+                id="notifications"
+                checked={integrationSettings.notifications}
+                onChange={(e) => setIntegrationSettings({...integrationSettings, notifications: e.target.checked})}
+                className="mr-2"
+              />
+              <label htmlFor="notifications">Notifications</label>
+            </div>
+            
+            <div>
+              <label className="block text-sm mb-2">Plugins activés</label>
+              <div className="space-y-2">
+                {['Plugin d\'exportation avancée', 'Plugin d\'IA', 'Plugin de collaboration'].map((plugin, index) => (
+                  <div key={index} className="flex items-center">
+                    <input 
+                      type="checkbox" 
+                      id={`plugin${index}`}
+                      checked={integrationSettings.plugins.includes(`plugin${index + 1}`)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setIntegrationSettings({
+                            ...integrationSettings, 
+                            plugins: [...integrationSettings.plugins, `plugin${index + 1}`]
+                          });
+                        } else {
+                          setIntegrationSettings({
+                            ...integrationSettings, 
+                            plugins: integrationSettings.plugins.filter(p => p !== `plugin${index + 1}`)
+                          });
+                        }
+                      }}
+                      className="mr-2"
+                    />
+                    <label htmlFor={`plugin${index}`}>{plugin}</label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </DivineCard>
+      </div>
+      
+      <DivineCard className="p-6">
+        <h3 className="font-bold text-lg mb-4 text-goldDivine">Actions avancées</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <DivineButton variant="secondary" className="h-16 flex flex-col items-center justify-center">
+            <span className="text-xl mb-1">??</span>
+            <span>Exporter les paramètres</span>
+          </DivineButton>
+          
+          <DivineButton variant="secondary" className="h-16 flex flex-col items-center justify-center">
+            <span className="text-xl mb-1">??</span>
+            <span>Importer des paramètres</span>
+          </DivineButton>
+          
+          <DivineButton variant="danger" className="h-16 flex flex-col items-center justify-center">
+            <span className="text-xl mb-1">??</span>
+            <span>Réinitialiser tout</span>
+          </DivineButton>
+        </div>
+      </DivineCard>
+    </div>
+  );
+};
+
+// ===== COMPOSANT PRINCIPAL =====
+const DemoMakerApp: React.FC = () => {
+  const [activeModule, setActiveModule] = useState('dashboard');
+  
+  const modules = [
+    { id: 'dashboard', name: 'Tableau de bord', icon: '??' },
+    { id: 'upload', name: 'Téléchargement', icon: '??' },
+    { id: 'market', name: 'Marchés', icon: '??' },
+    { id: 'preview', name: 'Prévisualisation', icon: '???' },
+    { id: 'gallery', name: 'Galerie', icon: '???' },
+    { id: 'analytics', name: 'Analytiques', icon: '??' },
+    { id: 'quality', name: 'Qualité', icon: '?' },
+    { id: 'render', name: 'Rendu', icon: '??' },
+    { id: 'progress', name: 'Progression', icon: '??' },
+    { id: 'color', name: 'Couleurs', icon: '??' },
+    { id: 'templates', name: 'Templates', icon: '??' },
+    { id: 'assembly', name: 'Assemblage', icon: '??' },
+    { id: 'download', name: 'Téléchargement', icon: '??' },
+    { id: 'system', name: 'Système', icon: '???' },
+    { id: 'settings', name: 'Paramètres', icon: '??' },
+  ];
+  
+  const renderModule = () => {
+    switch (activeModule) {
+      case 'dashboard': return <MasterDashboard />;
+      case 'upload': return <EffectUploadZone />;
+      case 'market': return <MarketSelector />;
+      case 'preview': return <LivePreviewEngine />;
+      case 'gallery': return <VariationGallery />;
+      case 'analytics': return <RealTimeAnalytics />;
+      case 'quality': return <QualityScorecard />;
+      case 'render': return <RenderControlPanel />;
+      case 'progress': return <ProgressOrchestrator />;
+      case 'color': return <ColorStudioPro />;
+      case 'templates': return <TemplateForge />;
+      case 'assembly': return <PackAssemblyStudio />;
+      case 'download': return <DownloadPortal />;
+      case 'system': return <SystemMonitorPro />;
+      case 'settings': return <SettingsCommandCenter />;
+      default: return <MasterDashboard />;
+    }
+  };
+  
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 to-black text-white">
+      {/* Background animé */}
+      <div className="fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-cyan-500/5 to-purple-500/5 animate-pulse"></div>
+        <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-purple-500/10 rounded-full filter blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-1/3 right-1/3 w-48 h-48 bg-cyan-500/10 rounded-full filter blur-3xl animate-pulse"></div>
+      </div>
+      
+      <div className="relative z-10 flex flex-col min-h-screen">
+        {/* Header */}
+        <header className="p-4 border-b border-white/10">
+          <div className="max-w-7xl mx-auto flex justify-between items-center">
+            <div className="flex items-center">
+              <div className="text-3xl mr-3">?</div>
+              <h1 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-purple-500">
+                DEMOMAKER
+              </h1>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <div className="hidden md:flex items-center space-x-2">
+                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                <span>Système optimal</span>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-r from-cyan-500 to-purple-500 flex items-center justify-center">
+                  <span>??</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+        
+        {/* Navigation */}
+        <nav className="p-4 border-b border-white/10">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex overflow-x-auto hide-scrollbar pb-2 -mx-4 px-4">
+              {modules.map((module) => (
+                <button
+                  key={module.id}
+                  className={`flex flex-col items-center justify-center px-4 py-2 min-w-[80px] rounded-lg mx-1 transition-all ${
+                    activeModule === module.id 
+                      ? 'bg-cyan-500/20 border border-cyan-500' 
+                      : 'hover:bg-white/5'
+                  }`}
+                  onClick={() => setActiveModule(module.id)}
+                >
+                  <span className="text-xl mb-1">{module.icon}</span>
+                  <span className="text-xs">{module.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </nav>
+        
+        {/* Main Content */}
+        <main className="flex-1 p-4 md:p-6">
+          <div className="max-w-7xl mx-auto">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeModule}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.3 }}
+              >
+                {renderModule()}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </main>
+        
+        {/* Footer */}
+        <footer className="p-4 border-t border-white/10 text-center text-sm text-gray-500">
+          <div className="max-w-7xl mx-auto">
+            <p>© 2023 DemoMaker. Tous droits réservés. Conçu avec ? et ??</p>
+          </div>
+        </footer>
+      </div>
+      
+      {/* Styles globaux */}
+      <style jsx global>{`
+        body {
+          margin: 0;
+          padding: 0;
+          font-family: ${DIVINE_DESIGN_TOKENS.typography.families.primary};
+          background-color: ${DIVINE_DESIGN_TOKENS.colors.primary.cosmic};
+          color: white;
+          overflow-x: hidden;
+        }
+        
+        .hide-scrollbar {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar {
+          display: none;
+        }
+        
+        input, select, textarea {
+          background-color: rgba(0, 0, 0, 0.3);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          color: white;
+          border-radius: 0.5rem;
+          padding: 0.5rem;
+          outline: none;
+          transition: all 0.3s;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+          border-color: rgba(0, 229, 255, 0.5);
+          box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.2);
+        }
+        
+        button {
+          cursor: pointer;
+          transition: all 0.3s;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+          margin-top: 0;
+          font-weight: ${DIVINE_DESIGN_TOKENS.typography.weights.bold};
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default DemoMakerApp;
